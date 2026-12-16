@@ -1,15 +1,51 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IPause, IPlay, ISound } from "@/components/ui/Icons";
 import { GUIDE_AUDIO, GUIDE_GREETING, GUIDE_LINES, cueTimes } from "@/lib/guideScript";
 
-const GuideCharacter = dynamic(() => import("./GuideCharacter"), { ssr: false, loading: () => <div className="size-full animate-pulse rounded-full bg-sand-soft/60" /> });
+/** The guide on camera: a still while idle, a talking loop (muted) while the voice plays. */
+function GuideVideo({ talking }: { talking: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (talking) v.play().catch(() => {});
+    else v.pause();
+  }, [talking]);
+  return (
+    <div className="relative mx-auto aspect-[3/5] h-full max-h-full overflow-hidden rounded-[24px] bg-charcoal shadow-[0_30px_60px_-30px_rgb(43_42_40/0.6)]">
+      <video
+        ref={ref}
+        className="absolute inset-0 size-full object-cover"
+        poster="/videos/guide-idle.jpg"
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-hidden
+      >
+        <source src="/videos/guide-talk.webm" type="video/webm" />
+        <source src="/videos/guide-talk.mp4" type="video/mp4" />
+      </video>
+      {/* idle still sits on top and fades away while he talks */}
+      <img
+        src="/videos/guide-idle.jpg"
+        alt="Your PropGuroo guide"
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-500 ${talking ? "opacity-0" : "opacity-100"}`}
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-charcoal/50 to-transparent" />
+      <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-charcoal/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+        <span className={`size-1.5 rounded-full ${talking ? "animate-pulse bg-terracotta" : "bg-sage"}`} /> {talking ? "Speaking" : "Your guide"}
+      </span>
+    </div>
+  );
+}
 
 /**
- * Services page guide (Bhargav's sketch, 16 Dec 2026): a 3D PropGuroo character with a speech box
+ * Services page guide (Bhargav's sketch, 16 Dec 2026): the guide on camera (footage Bhargav supplied,
+ * cropped to the presenter, no text from the original video) with a speech box
  * ("Hello, about PropGuroo") and a "Tap for audio" button. While he speaks, the box shows the
  * captions line by line.
  * Voice: Bhargav's ElevenLabs file at public/audio/services-guide.mp3. Until that file exists, the
@@ -20,24 +56,9 @@ export default function GuideSection() {
   const [line, setLine] = useState(-1);
   const [progress, setProgress] = useState(0);
   const audio = useRef<HTMLAudioElement | null>(null);
-  const analyser = useRef<AnalyserNode | null>(null);
-  const buf = useRef<Uint8Array | null>(null);
   const ttsActive = useRef(false);
   const hasFile = useRef<boolean | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // voice level for the mouth: from the real audio when we have it, otherwise a speech-like flutter
-  const level = useCallback(() => {
-    if (analyser.current && buf.current) {
-      analyser.current.getByteTimeDomainData(buf.current as Uint8Array<ArrayBuffer>);
-      let sum = 0;
-      for (const v of buf.current) sum += ((v - 128) / 128) ** 2;
-      return Math.min(1, Math.sqrt(sum / buf.current.length) * 5);
-    }
-    if (!ttsActive.current) return 0;
-    const t = performance.now() / 1000;
-    return 0.35 + 0.35 * Math.abs(Math.sin(t * 11)) * (0.6 + 0.4 * Math.sin(t * 3.3));
-  }, []);
 
   const stop = useCallback(() => {
     audio.current?.pause();
@@ -54,18 +75,6 @@ export default function GuideSection() {
       const a = new Audio(GUIDE_AUDIO);
       a.preload = "auto";
       audio.current = a;
-      try {
-        const ctx = new AudioContext();
-        const src = ctx.createMediaElementSource(a);
-        const an = ctx.createAnalyser();
-        an.fftSize = 1024;
-        src.connect(an);
-        an.connect(ctx.destination);
-        analyser.current = an;
-        buf.current = new Uint8Array(an.fftSize);
-      } catch {
-        /* no Web Audio: captions and audio still work, the mouth just stays calm */
-      }
       a.addEventListener("timeupdate", () => {
         const d = a.duration || 1;
         const cues = cueTimes(d);
@@ -151,11 +160,8 @@ export default function GuideSection() {
     <section aria-labelledby="guide-h" className="mx-auto mt-6 max-w-[1200px] px-5 md:mt-10 md:px-8">
       <div className="relative grid items-center overflow-hidden rounded-[28px] bg-gradient-to-br from-sand-soft via-limewash to-cement-light/60 md:grid-cols-[1fr_1.1fr]">
         {/* the guide */}
-        <div className="relative h-[380px] md:h-[520px]">
-          <div className="absolute left-1/2 top-[54%] aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50" />
-          <div className="relative z-10 size-full">
-            <GuideCharacter level={level} talking={playing} />
-          </div>
+        <div className="relative flex h-[400px] items-center justify-center p-5 md:h-[540px] md:p-8">
+          <GuideVideo talking={playing} />
         </div>
 
         {/* speech box + controls */}
