@@ -1,4 +1,5 @@
-import { CardRow, ExpertBanner, Hero, HotDealsStrip, HowItWorks, LocalityMarquee, ServicesGrid, TrustNumbers, WalkthroughBanner } from "@/components/sections/Sections";
+import { CardRow, ExpertBanner, Hero, HowItWorks, LocalityMarquee, ServicesGrid, TrustNumbers, WalkthroughBanner } from "@/components/sections/Sections";
+import HotDealsWheel from "@/components/sections/HotDealsWheel";
 import { SectionHeading } from "@/components/ui/primitives";
 import { projectsIn } from "@/lib/data";
 
@@ -8,7 +9,7 @@ export default function WelcomePage() {
     <>
       <Hero />
       <TrustNumbers />
-      <HotDealsStrip />
+      <HotDealsWheel />
       <HowItWorks />
       <WalkthroughBanner />
       <section className="mx-auto mt-20 max-w-[1200px] px-5 md:mt-28 md:px-8">
