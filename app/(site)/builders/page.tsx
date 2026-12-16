@@ -3,7 +3,10 @@ import { CardRow } from "@/components/sections/Sections";
 import { PROJECTS } from "@/lib/data";
 import BuildersStory from "@/components/builders/BuildersStory";
 
-export const metadata: Metadata = { title: "Builders" };
+export const metadata: Metadata = {
+  title: "Builders in Bangalore",
+  description: "Bangalore's leading builders, with every RERA-registered project we list from each. Compare projects and speak to a buyer-only PropGuroo advisor.",
+};
 
 /** 11. Builders directory (P1). Builder profiles fill in as the BDM onboards each builder. */
 export default function BuildersPage() {

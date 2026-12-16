@@ -89,7 +89,7 @@ function ServiceRing() {
 
 function Hero() {
   const open = useLead();
-  const words = ["One", "expert,", "start", "to", "keys."];
+  const words = ["One", "advisor.", "Shortlist", "to", "keys."];
   const reduce = useReducedMotion();
   return (
     <section className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 pb-6 pt-8 md:grid-cols-[1.05fr_1fr] md:px-8 md:pt-10">
@@ -112,11 +112,11 @@ function Hero() {
           ))}
         </h1>
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-4 max-w-[440px] text-[16px] leading-relaxed text-charcoal/75">
-          Buy, sell, get a loan or sort the paperwork. One PropGuroo expert handles it all, start to finish.
+          Choosing the home, negotiating the price, the loan, the legal checks and the paperwork. One PropGuroo advisor handles it all, and works only for you.
         </motion.p>
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} className="mt-7 flex flex-wrap gap-3">
           <button type="button" onClick={() => open({ kind: "expert" })} className={btn.primary}>
-            <IPhone size={18} /> Talk to an expert
+            <IPhone size={18} /> Talk to an advisor
           </button>
           <button type="button" onClick={() => jump("journey")} className={btn.outline}>
             Explore services
@@ -132,7 +132,7 @@ function Hero() {
 
 const JOURNEY = [
   { t: "Tell us", d: "Call, WhatsApp or the form." },
-  { t: "Meet your expert", d: "One person, start to finish." },
+  { t: "Meet your advisor", d: "One person, start to finish." },
   { t: "Shortlist & visit", d: "Verified homes, visits arranged." },
   { t: "Checks & price", d: "Title checked, price negotiated." },
   { t: "Paperwork & loan", d: "Agreement, loan, registration." },
@@ -166,7 +166,7 @@ function Journey() {
     <section ref={ref} id="journey" className="mx-auto mt-14 max-w-[1200px] px-5 md:mt-16 md:px-8">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">The PropGuroo way</p>
-        <h2 className="mt-2 font-serif text-[30px] leading-tight md:text-[38px]">Six simple steps</h2>
+        <h2 className="mt-2 font-serif text-[30px] leading-tight md:text-[38px]">Six steps from first call to keys</h2>
       </div>
 
       {/* desktop: winding road */}
@@ -239,10 +239,10 @@ function Journey() {
 /* ---------------- Promises: a dark band of plain statements ---------------- */
 
 const PROMISES = [
-  { i: IShield, t: "Your number stays private", d: "Never shared with builders." },
-  { i: ICheck, t: "RERA-registered only", d: "No unapproved projects." },
-  { i: IUser, t: "One expert, all the way", d: "No hand-offs, ever." },
-  { i: ISearch, t: "Checked before you pay", d: "Title, approvals and dues verified." },
+  { i: IShield, t: "Your number stays private", d: "Never sold to other agents." },
+  { i: ICheck, t: "RERA-registered only", d: "If it isn't registered, we don't list it." },
+  { i: IUser, t: "One advisor, all the way", d: "The person you meet first is with you at handover." },
+  { i: ISearch, t: "Checked before you pay", d: "Title, approvals and dues verified before any money moves." },
 ];
 
 function CallForm() {
@@ -292,7 +292,7 @@ function CallForm() {
           <ICheck size={30} />
         </motion.span>
         <h3 className="font-serif text-[26px]">Request received</h3>
-        <p className="mt-2 max-w-[280px] text-[15px] text-charcoal/70">Your PropGuroo relationship manager will call you shortly.</p>
+        <p className="mt-2 max-w-[280px] text-[15px] text-charcoal/70">Your PropGuroo advisor will call you shortly.</p>
       </motion.div>
     );
 
@@ -333,7 +333,7 @@ function CallForm() {
         <label className="mt-4 flex items-start gap-2.5 text-[12.5px] leading-snug text-charcoal/65">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-terracotta" />
           <span>
-            I agree to the <a className="underline" href="/legal/terms">terms</a> and <a className="underline" href="/legal/privacy">privacy policy</a>, and to be contacted by my PropGuroo relationship manager.
+            I agree to the <a className="underline" href="/legal/terms">terms</a> and <a className="underline" href="/legal/privacy">privacy policy</a>, and to be contacted by my PropGuroo advisor.
           </span>
         </label>
       )}
@@ -362,7 +362,7 @@ function PromiseAndCall() {
         <div className="flex flex-col justify-center px-6 py-9 md:px-12 md:py-12">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sand">Our promise</p>
           <h2 className="mt-2 font-serif text-[28px] leading-tight md:text-[36px]">
-            What we <span className="italic text-terracotta">never</span> bend
+            Four things we <span className="italic text-terracotta">never</span> compromise on
           </h2>
           <ul className="mt-6">
             {PROMISES.map((p, k) => (

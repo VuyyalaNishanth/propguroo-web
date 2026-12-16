@@ -8,7 +8,7 @@ import { store, useStore } from "@/lib/store";
 
 const KIND: Record<string, string> = {
   "site-visit": "Site visit",
-  expert: "Talk to an expert",
+  expert: "Talk to an advisor",
   callback: "Callback",
   whatsapp: "WhatsApp chat",
   service: "Service request",
@@ -53,8 +53,8 @@ export default function AccountView() {
             {visits.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-white p-5 shadow-soft">
                 <div>
-                  <p className="font-semibold">{getProject(v.project ?? "")?.name ?? "Project to be suggested by your RM"}</p>
-                  <p className="text-sm text-charcoal/70">{fmt(v.when)} · RM: [assigned after confirmation]</p>
+                  <p className="font-semibold">{getProject(v.project ?? "")?.name ?? "Project to be suggested by your advisor"}</p>
+                  <p className="text-sm text-charcoal/70">{fmt(v.when)} · Advisor: [assigned after confirmation]</p>
                 </div>
                 <span className="rounded-full bg-sand-soft px-3 py-1 text-xs font-semibold text-mud">Awaiting confirmation</span>
               </li>

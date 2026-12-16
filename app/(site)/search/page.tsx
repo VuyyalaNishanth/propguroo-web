@@ -4,7 +4,7 @@ import SearchBar from "@/components/property/SearchBar";
 import { LOCALITIES, PROJECTS } from "@/lib/data";
 import type { Filters } from "@/lib/filter";
 
-export const metadata: Metadata = { title: "Search homes" };
+export const metadata: Metadata = { title: "Search homes for sale in Bangalore" };
 
 type Props = {
   searchParams: Promise<{ loc?: string; type?: string; budget?: string; builder?: string; size?: string; possession?: string; q?: string }>;

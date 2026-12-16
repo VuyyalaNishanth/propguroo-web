@@ -101,7 +101,7 @@ export default function Listing({ projects, initial, showSaving, plots }: { proj
       ) : (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-[var(--radius-card)] border border-dashed border-cement px-6 py-16 text-center">
           <h3 className="font-serif text-2xl">No homes match these filters</h3>
-          <p className="mt-2 text-charcoal/70">Try a wider budget or another area, or ask an expert to look for you.</p>
+          <p className="mt-2 text-charcoal/70">Try a wider budget or another area, or ask an advisor to search for you.</p>
           <button type="button" onClick={() => setF({})} className="mt-6 h-11 rounded-full bg-charcoal px-6 text-sm font-semibold text-limewash">
             Clear filters
           </button>

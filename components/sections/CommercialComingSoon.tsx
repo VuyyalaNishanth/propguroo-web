@@ -17,8 +17,8 @@ export default function CommercialComingSoon() {
       <div className="mt-12 grid items-center gap-12 md:grid-cols-2">
         <div>
           <span className="rounded-full bg-cement-light px-3 py-1 text-xs font-semibold">Coming soon</span>
-          <h1 className="mt-4 font-serif text-[40px] leading-tight md:text-[54px]">Commercial is on its way</h1>
-          <p className="mt-4 max-w-md text-[17px] text-charcoal/75">Offices, retail shops and commercial plots from the same trusted builders. Leave your number and we&apos;ll tell you first.</p>
+          <h1 className="mt-4 font-serif text-[40px] leading-tight md:text-[54px]">Commercial property is coming soon</h1>
+          <p className="mt-4 max-w-md text-[17px] text-charcoal/75">Offices, retail shops and commercial plots, with the same buyer-only advice. Leave your number and we&apos;ll tell you as soon as listings go live.</p>
           <div className="mt-8 max-w-md rounded-[20px] bg-white p-6 shadow-soft">
             <LeadForm kind="commercial-notify" inline />
           </div>

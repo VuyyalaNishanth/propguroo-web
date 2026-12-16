@@ -17,10 +17,10 @@ import { store } from "@/lib/store";
  */
 
 const SLIDES = [
-  { title: "Homes from Karnataka's top builders", body: "Only verified, RERA-registered builder projects. No owner listings, no agent spam." },
-  { title: "Hot Deals: 5 to 10% below market", body: "Ready, unsold homes from top builders, negotiated down for you. See the builder price, our price and your saving." },
-  { title: "Walk through before you visit", body: "Open the door, walk every room and check which way it faces, on your phone." },
-  { title: "One expert, start to keys", body: "Your relationship manager takes you from shortlist to site visit, loan, registration and keys." },
+  { title: "Homes from Bangalore's leading builders", body: "Every listing is a RERA-registered builder project. No owner listings, no broker spam." },
+  { title: "Hot Deals: 5–10% below market", body: "Ready homes left unsold in completed projects, negotiated down for you. See the builder price, our price and your saving." },
+  { title: "Walk through before you visit", body: "Open the door, walk every room and check which way it faces, right on your phone." },
+  { title: "One advisor, shortlist to keys", body: "Your PropGuroo advisor takes you from shortlist to site visit, loan, registration and keys, and works only for you." },
 ];
 
 export default function WelcomeTour() {
@@ -201,7 +201,7 @@ function ExpertPathArt() {
   ];
   const d = "M40 250 C 80 180, 110 170, 140 170 S 210 220, 240 210 S 300 120, 320 110";
   return (
-    <svg viewBox="0 0 370 320" className="h-full max-h-[440px] w-full" role="img" aria-label="Your expert walks you from shortlist to keys">
+    <svg viewBox="0 0 370 320" className="h-full max-h-[440px] w-full" role="img" aria-label="Your advisor walks you from shortlist to keys">
       <motion.path d={d} stroke="#7A5C43" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.4, ease: "easeInOut" }} />
       {stops.map((s, k) => (
         <motion.g key={s.l} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3 + k * 0.6, type: "spring" }} style={{ originX: `${s.x}px`, originY: `${s.y}px` }}>

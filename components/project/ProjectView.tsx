@@ -265,7 +265,7 @@ function DealCard({ p, unitSlug, range }: { p: Project; unitSlug: string; range:
         Book a site visit
       </button>
       <button type="button" onClick={() => open({ kind: "expert", project: p.slug, unit: unit.slug })} className={`${btn.outline} mt-2.5 h-11 w-full rounded-xl`}>
-        Talk to an expert
+        Talk to an advisor
       </button>
       <div className="mt-2.5 grid grid-cols-3 gap-2">
         <button type="button" onClick={() => open({ kind: "whatsapp", project: p.slug })} className={btn.soft + " px-2"}>
@@ -279,7 +279,7 @@ function DealCard({ p, unitSlug, range }: { p: Project; unitSlug: string; range:
       <button type="button" onClick={share} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-charcoal/70 hover:text-terracotta">
         <IShare size={14} /> {copied ? "Link copied" : "Share"}
       </button>
-      <p className="mt-3 text-xs leading-relaxed text-cement">Your number goes only to your PropGuroo relationship manager, never to other agents.</p>
+      <p className="mt-3 text-xs leading-relaxed text-cement">Your number goes only to your PropGuroo advisor and is never sold to other agents.</p>
     </div>
   );
 }
@@ -293,7 +293,7 @@ function DocumentsGate() {
         <div key={d} className="flex flex-col justify-between rounded-[var(--radius-card)] border border-charcoal/10 bg-white p-4">
           <p className="font-medium">{d}</p>
           {user ? (
-            <p className="mt-4 text-xs text-charcoal/60">Your RM will share this on WhatsApp</p>
+            <p className="mt-4 text-xs text-charcoal/60">Your advisor will share this on WhatsApp</p>
           ) : (
             <Link href="/login" className="mt-4 text-xs font-semibold text-terracotta">
               Login to view →

@@ -102,7 +102,7 @@ function Card({ b, onClose }: { b: Builder; onClose: () => void }) {
             {live.length ? `${live.length} live project${live.length > 1 ? "s" : ""} on PropGuroo` : "Listings coming soon on PropGuroo"}
           </p>
           <button type="button" onClick={() => open({ kind: "callback" })} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-terracotta text-sm font-semibold text-white transition hover:bg-terracotta-dark">
-            Ask an expert about {b.name}
+            Ask an advisor about {b.name}
           </button>
         </>
       )}

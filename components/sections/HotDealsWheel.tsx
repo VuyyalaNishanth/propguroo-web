@@ -97,9 +97,9 @@ function Wheel() {
         {/* heading */}
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-end justify-between gap-4 px-5 md:px-8">
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">Hot Deals · ends 31 Jan</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">Hot Deals · limited units</p>
             <h2 id="hd" className="font-serif text-[28px] leading-tight text-charcoal md:text-[34px]">
-              Ready homes, below builder price
+              Move-in ready. Priced below market.
             </h2>
           </div>
           <Link href="/hot-deals" className="group inline-flex items-center gap-1 border-b border-terracotta pb-0.5 text-sm font-medium">

@@ -12,9 +12,9 @@ const brand = Manrope({ subsets: ["latin"], weight: ["600", "700"], variable: "-
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "PropGuroo Realty — Buy smarter. Walk in before you visit.", template: "%s · PropGuroo Realty" },
+  title: { default: "Buy flats, villas & plots in Bangalore | PropGuroo Realty", template: "%s | PropGuroo Realty" },
   description:
-    "Verified new launches and ready homes from Karnataka's top builders, with Hot Deals up to 10% below market and a 3D walkthrough of every featured home. Bangalore pilot.",
+    "Buy RERA-registered flats, villas and plots in Bangalore with an advisor who works only for you. Ready homes 5–10% below market. Our fee is paid by the builder.",
   icons: { icon: "/icon.svg" },
 };
 
