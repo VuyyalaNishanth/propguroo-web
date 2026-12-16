@@ -26,16 +26,33 @@ function wheelProjects(): Project[] {
   return [...hot, ...PROJECTS.filter((p) => !hot.includes(p))];
 }
 
+function ringHalfWidth(n: number, R: number, W: number, P: number) {
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    for (const e of [-W / 2, W / 2]) {
+      const x = R * Math.sin(a) + e * Math.cos(a);
+      const z = R * Math.cos(a) - e * Math.sin(a);
+      m = Math.max(m, Math.abs((x * P) / (P - z)));
+    }
+  }
+  return m;
+}
+
 function useCardWidth() {
-  const [w, setW] = useState(340);
+  const [size, setSize] = useState({ w: 340, vw: 1440 });
   useEffect(() => {
     // fit both ways: wide enough to read, short enough that ring + details fit the screen height
-    const set = () => setW(Math.round(Math.max(190, Math.min(360, window.innerWidth * 0.5, (window.innerHeight - 390) * 0.95))));
+    const set = () =>
+      setSize({
+        w: Math.round(Math.max(190, Math.min(360, window.innerWidth * 0.5, (window.innerHeight - 390) * 0.95))),
+        vw: window.innerWidth,
+      });
     set();
     window.addEventListener("resize", set);
     return () => window.removeEventListener("resize", set);
   }, []);
-  return w;
+  return size;
 }
 
 function scrollToY(y: number) {
@@ -55,10 +72,15 @@ function Wheel() {
   const items = wheelProjects();
   const n = items.length;
   const step = 360 / n;
-  const W = useCardWidth();
-  const H = Math.round(W * 0.72);
-  const R = Math.round((W / 2 / Math.tan(Math.PI / n)) * 1.12);
-
+  const { w: W, vw } = useCardWidth();
+  const narrow = vw < 640;
+  // phones: taller banners and a tighter ring, so the scaled-to-fit ring still fills the screen
+  const H = Math.round(W * (narrow ? 1.05 : 0.72));
+  const R = Math.round((W / 2 / Math.tan(Math.PI / n)) * (narrow ? 1.0 : 1.12));
+  const P = Math.round(R * 3.2);
+  // the ring's widest point on screen (perspective included); on narrow windows the whole stage
+  // is scaled down to fit so the side banners never run off the edges
+  const fit = Math.min(1, (vw - 24) / (2 * ringHalfWidth(n, R, W, P)));
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.6 });
@@ -108,7 +130,8 @@ function Wheel() {
         </div>
 
         {/* the ring */}
-        <div className="relative flex min-h-0 flex-1 items-center justify-center" style={{ perspective: `${Math.round(R * 3.2)}px`, perspectiveOrigin: "50% 30%" }}>
+        <div className="relative flex min-h-0 flex-1 items-center justify-center" >
+          <div className="absolute inset-0 flex items-center justify-center" style={{ transform: fit < 1 ? `scale(${fit.toFixed(3)})` : undefined, perspective: `${P}px`, perspectiveOrigin: "50% 30%" }}>
           {/* floor: a flat oval drawn behind the ring (outside its 3D space, so it can never cut across a card) */}
           <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2" style={{ opacity: easeMV, transform: floorTransform }}>
             <div
@@ -136,6 +159,7 @@ function Wheel() {
               />
             ))}
           </motion.div>
+          </div>
         </div>
 
         {/* details of the front banner + controls */}
