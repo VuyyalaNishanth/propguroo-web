@@ -25,7 +25,10 @@ export default function SmoothScroll() {
     };
   }, []);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // reset through Lenis too, otherwise its stored position snaps the new page back down
+    const lenis = (window as unknown as { __lenis?: Lenis }).__lenis;
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
   }, [pathname]);
   return null;
 }

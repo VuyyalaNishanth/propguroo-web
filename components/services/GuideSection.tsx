@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IPause, IPlay, ISound } from "@/components/ui/Icons";
+import { IPause, IPlay } from "@/components/ui/Icons";
 import { GUIDE_GREETING, GUIDE_LINES } from "@/lib/guideScript";
 
 /** The guide on camera: a still while idle, a talking loop (muted) while the voice plays. */
@@ -58,7 +58,7 @@ export default function GuideSection() {
   const [line, setLine] = useState(-1);
   const [progress, setProgress] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const box = useRef<HTMLElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
   const stop = useCallback(() => {
@@ -109,69 +109,62 @@ export default function GuideSection() {
 
   const caption = line < 0 ? GUIDE_GREETING : GUIDE_LINES[line];
 
+  const greeting = (
+    <>
+      Hello, about <span className="font-brand text-navy">PropGur<span className="text-gold">oo</span></span>.
+    </>
+  );
+
+  // Services hero: the guide on camera with the speech box overlapping the card (no separate section)
   return (
-    <section ref={box} aria-labelledby="guide-h" className="mx-auto mt-6 max-w-[1200px] px-5 md:mt-10 md:px-8">
-      <div className="relative grid items-center overflow-hidden rounded-[28px] bg-gradient-to-br from-sand-soft via-limewash to-cement-light/60 md:grid-cols-[1fr_1.1fr]">
-        {/* the guide */}
-        <div className="relative flex h-[400px] items-center justify-center p-5 md:h-[540px] md:p-8">
+    <div ref={box} className="relative mx-auto w-full max-w-[480px] pb-10 md:pb-6">
+      <div className="w-[64%] md:w-[60%]">
+        <div className="aspect-[3/4] w-full">
           <GuideVideo talking={playing} />
         </div>
-
-        {/* speech box + controls */}
-        <div className="relative px-5 pb-8 md:py-10 md:pl-0 md:pr-12">
-          <p id="guide-h" className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
-            Meet your PropGuroo guide
-          </p>
-          <div className="relative mt-4">
-            {/* bubble tail pointing at the guide */}
-            <span className="absolute -top-2 left-10 size-5 rotate-45 rounded-[3px] bg-white shadow-soft md:-left-2 md:top-9" aria-hidden />
-            <div className="relative min-h-[150px] rounded-[20px] bg-white p-6 shadow-soft" role="status" aria-live="polite">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="rounded-[4px] border border-charcoal/30 px-1.5 text-[10px] font-bold tracking-wider text-charcoal/60">CC</span>
-                {line >= 0 && (
-                  <span className="text-[11px] tabular text-charcoal/45">
-                    {line + 1} / {GUIDE_LINES.length}
-                  </span>
-                )}
-              </div>
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={line}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.25 }}
-                  className={line < 0 ? "font-serif text-[30px] leading-tight md:text-[38px]" : "text-[17px] leading-relaxed text-charcoal/85 md:text-[19px]"}
-                >
-                  {line < 0 ? (
-                    <>
-                      Hello, about <span className="font-brand text-navy">PropGur<span className="text-gold">oo</span></span>.
-                    </>
-                  ) : (
-                    caption
-                  )}
-                </motion.p>
-              </AnimatePresence>
-              <div className="mt-4 h-1 overflow-hidden rounded-full bg-cement-light">
-                <div className="h-full rounded-full bg-terracotta transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
-              </div>
-            </div>
+      </div>
+      {/* speech box: tail points back at the guide */}
+      <div className="absolute bottom-0 right-0 w-[64%] md:bottom-[6%] md:w-[58%]">
+        <span className="absolute -left-2 top-8 size-5 rotate-45 rounded-[3px] bg-white" aria-hidden />
+        <div className="relative rounded-[20px] bg-white p-4 shadow-[0_24px_50px_-24px_rgb(43_42_40/0.55)] md:p-5" role="status" aria-live="polite">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="rounded-[4px] border border-charcoal/30 px-1.5 text-[10px] font-bold tracking-wider text-charcoal/60">CC</span>
+            {line >= 0 && (
+              <span className="text-[11px] tabular text-charcoal/45">
+                {line + 1} / {GUIDE_LINES.length}
+              </span>
+            )}
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="min-h-[96px] md:min-h-[110px]">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={line}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.25 }}
+                className={line < 0 ? "font-serif text-[24px] leading-tight md:text-[28px]" : "text-[14.5px] leading-relaxed text-charcoal/85 md:text-[15.5px]"}
+              >
+                {line < 0 ? greeting : caption}
+              </motion.p>
+            </AnimatePresence>
+          </div>
+          <div className="mt-3 flex items-center gap-3">
             <button
               type="button"
               onClick={toggle}
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-terracotta px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(194_99_58/0.8)] transition hover:bg-terracotta-dark active:scale-[0.98]"
+              aria-label={playing ? "Pause" : "Play"}
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-terracotta text-white transition hover:bg-terracotta-dark active:scale-95"
             >
-              {playing ? <IPause size={17} /> : <IPlay size={17} />}
-              {playing ? "Pause" : progress >= 1 ? "Play again" : line >= 0 ? "Resume" : "Tap to play"}
+              {playing ? <IPause size={15} /> : <IPlay size={15} />}
             </button>
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-charcoal/55">
-              <ISound size={15} off /> About {TOTAL_SEC} seconds, captions only
-            </span>
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-cement-light">
+              <div className="h-full rounded-full bg-terracotta transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
+            </div>
+            <span className="text-[11px] tabular text-charcoal/50">{TOTAL_SEC}s</span>
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
