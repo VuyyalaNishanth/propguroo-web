@@ -88,3 +88,28 @@ html.lenis, html.lenis body { height: auto; }
 
 /* while the splash logo is flying into the header, the real header logo waits underneath */
 html.splashing [data-splash-target] { visibility: hidden; }
+
+/* ---------- Section bands: alternate background tones as you scroll ----------
+   Dark bands swap the ink colours, so existing components (text-charcoal, text-cement…) read on navy.
+   White/cream cards inside a dark band switch back to dark ink. */
+@layer base {
+.band-cream { background: var(--color-limewash); }
+.band-white { background: #fffdf9; }
+.band-sand { background: var(--color-sand-soft); }
+.band-navy, .band-ink {
+  --color-charcoal: #f5f2ec;
+  --color-cement: #b9b3a8;
+  --color-cement-light: rgb(245 242 236 / 0.12);
+  color: var(--color-charcoal);
+}
+.band-navy { background: var(--color-navy); }
+.band-ink { background: #1c1a17; }
+.band-navy :is(.bg-white, .bg-limewash, .bg-sand-soft, .bg-sand, .band-light),
+.band-ink :is(.bg-white, .bg-limewash, .bg-sand-soft, .bg-sand, .band-light) {
+  --color-charcoal: #2b2a28;
+  --color-cement: #8e8c87;
+  --color-cement-light: #e4e1db;
+  color: var(--color-charcoal);
+}
+.band-navy ::selection, .band-ink ::selection { background: var(--color-gold); color: #fff; }
+}

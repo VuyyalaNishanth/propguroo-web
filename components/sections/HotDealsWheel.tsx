@@ -1,5 +1,6 @@
 "use client";
 
+import ViewCount from "@/components/social/ViewCount";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
@@ -114,7 +115,7 @@ function Wheel() {
   const [lo, hi] = priceRange(a);
 
   return (
-    <section ref={ref} aria-labelledby="hd" className="relative mt-10 md:mt-14" style={{ height: `${100 + n * VH_PER_ITEM}vh` }}>
+    <section ref={ref} aria-labelledby="hd" className="relative" style={{ height: `${100 + n * VH_PER_ITEM}vh` }}>
       <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pt-20 pb-24 md:pt-24 md:pb-6">
         {/* heading */}
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-end justify-between gap-4 px-5 md:px-8">
@@ -284,7 +285,8 @@ function BannerText({ p }: { p: Project }) {
           </span>
         )}
       </span>
-      <span className="absolute inset-x-0 bottom-0 p-4 text-left text-white">
+      <ViewCount slug={p.slug} className="absolute bottom-4 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur" />
+      <span className="absolute inset-x-0 bottom-0 p-4 pr-16 text-left text-white">
         <span className="block text-[11px] text-white/75">{p.locality}</span>
         <span className="block font-serif text-lg leading-snug md:text-xl">{p.name}</span>
       </span>

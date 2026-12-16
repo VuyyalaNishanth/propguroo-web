@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { PropertyImage, SaveButton, useCountdown } from "@/components/ui/primitives";
 import { ICube } from "@/components/ui/Icons";
+import ViewCount from "@/components/social/ViewCount";
 import { formatPrice, hasWalkthrough, isHotDeal, leadUnit, priceRange, saving, type Project } from "@/lib/data";
 
 export default function PropertyCard({ p, priority, showCountdown }: { p: Project; priority?: boolean; showCountdown?: boolean }) {
@@ -36,6 +37,7 @@ export default function PropertyCard({ p, priority, showCountdown }: { p: Projec
               </span>
             )}
           </div>
+          <ViewCount slug={p.slug} className="absolute bottom-3 right-3 rounded-full bg-charcoal/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur" />
           {cd && (
             <span className="absolute bottom-3 left-3 rounded-full bg-charcoal/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur tabular">
               Ends in {cd.days}d {cd.hrs}h

@@ -42,7 +42,7 @@ export function Recommended() {
   const picks = prefs ? PROJECTS.filter((p) => matches(p, { budget: prefs.budget, kinds: prefs.types, locs: prefs.areas })) : [];
   const list = (picks.length ? picks : PROJECTS.filter((p) => p.status !== "Ready to move")).slice(0, 3);
   return (
-    <section className="mx-auto mt-20 max-w-[1200px] px-5 md:px-8">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <SectionHeading eyebrow={prefs ? "From your answers" : "Popular this week"} title="Recommended for you" />
       <CardRow projects={list} />
     </section>
