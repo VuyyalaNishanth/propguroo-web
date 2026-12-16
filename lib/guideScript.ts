@@ -1,10 +1,7 @@
 /**
- * The PropGuroo guide's voice script for /services (16 Dec 2026), built from SERVICES in lib/data.ts.
- * Bhargav records it in ElevenLabs and drops the file at public/audio/services-guide.mp3.
- * Each line is one caption. Captions are timed by word count across the audio's real length,
- * so a re-recorded file still lines up without hand timing.
+ * The PropGuroo guide's script for /services (16 Dec 2026), built from SERVICES in lib/data.ts.
+ * Shown as text captions, one line at a time (no audio for now). Kept recordable if a voice is added.
  */
-export const GUIDE_AUDIO = "/audio/services-guide.mp3";
 export const GUIDE_GREETING = "Hello, about PropGuroo.";
 
 export const GUIDE_LINES: string[] = [
@@ -19,15 +16,3 @@ export const GUIDE_LINES: string[] = [
   "And interiors: partner design packages, once you have the keys.",
   "Your number stays with us, never passed to other agents. Tap Request a call, and let's find your home.",
 ];
-
-/** start time (seconds) of each line, spread by word count over the audio's duration */
-export function cueTimes(duration: number, lines = GUIDE_LINES) {
-  const words = lines.map((l) => l.split(/\s+/).length);
-  const total = words.reduce((a, b) => a + b, 0);
-  let acc = 0;
-  return words.map((w) => {
-    const t = (acc / total) * duration;
-    acc += w;
-    return t;
-  });
-}
