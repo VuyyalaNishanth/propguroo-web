@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* PRD palette (11 Dec 2026) + logo colours from the handover pack */
+@theme {
+  --color-limewash: #f5f2ec;
+  --color-cement-light: #e4e1db;
+  --color-cement: #8e8c87;
+  --color-charcoal: #2b2a28;
+  --color-sand: #d8c3a5;
+  --color-sand-soft: #efe4d4;
+  --color-mud: #7a5c43;
+  --color-terracotta: #c2633a;
+  --color-terracotta-dark: #a9532f;
+  --color-sage: #6f8462;
+  --color-sage-soft: #e6ebe1;
+  --color-navy: #0e182a;
+  --color-gold: #a57b45;
+
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-brand: var(--font-brand), var(--font-inter), sans-serif;
+
+  --radius-card: 16px;
+  --shadow-soft: 0 18px 50px -24px rgb(43 42 40 / 0.28);
+  --shadow-lift: 0 28px 60px -28px rgb(43 42 40 / 0.4);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-kenburns: kenburns 22s ease-out both;
+
+  @keyframes shimmer {
+    to { background-position: -200% 0; }
+  }
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes kenburns {
+    from { transform: scale(1.12); }
+    to { transform: scale(1); }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-limewash);
+    color: var(--color-charcoal);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+  ::selection {
+    background: var(--color-sand);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-terracotta);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .skeleton {
+    background: linear-gradient(90deg, #ece2d3 25%, #f5efe5 50%, #ece2d3 75%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+}
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* while the splash logo is flying into the header, the real header logo waits underneath */
+html.splashing [data-splash-target] { visibility: hidden; }
