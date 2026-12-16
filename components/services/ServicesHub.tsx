@@ -3,7 +3,6 @@
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { LogoMark } from "@/components/brand/Logo";
 import { useLead } from "@/components/leads/LeadProvider";
 import { ICheck, IChevronDown, IPhone, IShield, IUser, ISearch, IWhatsApp } from "@/components/ui/Icons";
 import { btn } from "@/components/ui/primitives";
@@ -21,71 +20,7 @@ const jump = (id: string) => {
   else el.scrollIntoView({ behavior: "smooth" });
 };
 
-/* ---------------- Hero: a ring of services turning around the PropGuroo mark ---------------- */
-
-function ServiceRing() {
-  const reduce = useReducedMotion();
-  const ring = SERVICES.map((s) => s.title.toUpperCase()).join("  •  ") + "  •  ";
-  const chips = [
-    { t: "Title checked", c: "bg-sage text-limewash", x: "left-0 top-[18%]", d: 0 },
-    { t: "Best bank rate", c: "bg-white text-charcoal", x: "right-0 top-[30%]", d: 0.8 },
-    { t: "Keys handed over", c: "bg-terracotta text-white", x: "left-[8%] bottom-[12%]", d: 1.6 },
-  ];
-  return (
-    <div className="relative mx-auto aspect-square w-full max-w-[400px]">
-      <div className="absolute inset-[6%] rounded-full bg-sand-soft" />
-      <motion.svg
-        viewBox="0 0 400 400"
-        className="absolute inset-0 size-full"
-        animate={reduce ? undefined : { rotate: 360 }}
-        transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-        aria-hidden
-      >
-        <defs>
-          <path id="svc-ring" d="M200 200m-158 0a158 158 0 1 1 316 0a158 158 0 1 1-316 0" />
-        </defs>
-        <circle cx="200" cy="200" r="178" fill="none" stroke="#7A5C43" strokeOpacity="0.2" strokeDasharray="2 8" />
-        <text fontSize="15.5" fontWeight="700" letterSpacing="3.2" fill="#2B2A28" style={{ fontFamily: "var(--font-brand), sans-serif" }}>
-          <textPath href="#svc-ring" textLength={2 * Math.PI * 158 - 6}>
-            {ring}
-          </textPath>
-        </text>
-      </motion.svg>
-      {/* centre: the mark with a key hanging from it */}
-      <div className="absolute inset-[27%] grid place-items-center rounded-full bg-limewash shadow-[0_24px_60px_-20px_rgb(43_42_40/0.45)]">
-        <div className="flex flex-col items-center">
-          <LogoMark size={92} />
-          <span className="mt-1 font-brand text-[20px] font-semibold text-[#0E182A]">
-            PropGur<span className="text-[#A57B45]">oo</span>
-          </span>
-        </div>
-      </div>
-      <motion.svg
-        viewBox="0 0 60 110"
-        className="absolute left-1/2 top-[72.5%] w-[6.5%] -translate-x-1/2"
-        style={{ originX: 0.5, originY: 0 }}
-        animate={reduce ? undefined : { rotate: [-10, 10, -10] }}
-        transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-        aria-hidden
-      >
-        <path d="M30 0v18" stroke="#2B2A28" strokeWidth="3" />
-        <circle cx="30" cy="34" r="14" fill="none" stroke="#A57B45" strokeWidth="7" />
-        <path d="M30 48v54m0-18h12m-12 12h9" stroke="#A57B45" strokeWidth="7" strokeLinecap="round" />
-      </motion.svg>
-      {chips.map((c) => (
-        <motion.span
-          key={c.t}
-          className={`absolute ${c.x} inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold shadow-[0_14px_30px_-14px_rgb(43_42_40/0.5)] ${c.c}`}
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={reduce ? { opacity: 1, scale: 1 } : { opacity: 1, scale: 1, y: [0, -8, 0] }}
-          transition={{ opacity: { delay: 0.6 + c.d / 2 }, scale: { delay: 0.6 + c.d / 2 }, y: { duration: 3.6, repeat: Infinity, delay: c.d, ease: "easeInOut" } }}
-        >
-          <ICheck size={14} /> {c.t}
-        </motion.span>
-      ))}
-    </div>
-  );
-}
+/* ---------------- Hero: heading on the left, the speaking guide on the right ---------------- */
 
 function Hero() {
   const open = useLead();
@@ -123,7 +58,7 @@ function Hero() {
           </button>
         </motion.div>
       </div>
-      <ServiceRing />
+      <GuideSection />
     </section>
   );
 }
@@ -399,7 +334,6 @@ export default function ServicesHub() {
   return (
     <>
       <Hero />
-      <GuideSection />
       <Journey />
       <PromiseAndCall />
     </>

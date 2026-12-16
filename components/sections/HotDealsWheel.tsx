@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { PropertyImage } from "@/components/ui/primitives";
 import { IArrowRight, IChevronLeft, IChevronRight, ICube } from "@/components/ui/Icons";
@@ -29,7 +29,8 @@ function wheelProjects(): Project[] {
 function useCardWidth() {
   const [w, setW] = useState(340);
   useEffect(() => {
-    const set = () => setW(Math.round(Math.min(360, Math.max(210, window.innerWidth * 0.5))));
+    // fit both ways: wide enough to read, short enough that ring + details fit the screen height
+    const set = () => setW(Math.round(Math.max(190, Math.min(360, window.innerWidth * 0.5, (window.innerHeight - 390) * 0.95))));
     set();
     window.addEventListener("resize", set);
     return () => window.removeEventListener("resize", set);
@@ -61,20 +62,19 @@ function Wheel() {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.6 });
-  const [prog, setProg] = useState(0);
-  useMotionValueEvent(smooth, "change", setProg);
-
-  const reveal = Math.min(1, prog / REVEAL);
-  const turn = Math.min(1, Math.max(0, (prog - REVEAL) / (0.96 - REVEAL)));
-  // each banner dwells at the front for a moment before the ring turns on to the next one
-  const raw = turn * (n - 1);
-  const base = Math.floor(raw);
-  const f = raw - base;
-  const g = f < 0.3 ? 0 : f > 0.7 ? 1 : ((t) => t * t * (3 - 2 * t))((f - 0.3) / 0.4);
-  const pos = Math.min(n - 1, base + g); // 0 … n-1
-  const active = Math.round(pos);
-  const rot = -pos * step;
-  const ease = 1 - Math.pow(1 - reveal, 3);
+  // everything below follows `smooth` directly (no React re-render per scroll frame)
+  const posMV = useTransform(smooth, (v) => wheelPos(v, n));
+  const revealMV = useTransform(smooth, (v) => Math.min(1, v / REVEAL));
+  const easeMV = useTransform(revealMV, (r) => 1 - Math.pow(1 - r, 3));
+  const ringTransform = useTransform([posMV, easeMV] as MotionValue<number>[], ([pos, e]: number[]) =>
+    `translateY(${(1 - e) * 80}px) translateZ(${-R}px) rotateX(${-TILT}deg) rotateY(${-pos * step + (1 - e) * 40}deg) scale(${0.85 + 0.15 * e})`,
+  );
+  const floorTransform = useTransform(easeMV, (e) => `translateY(${(1 - e) * 80}px) scale(${0.85 + 0.15 * e})`);
+  const [active, setActive] = useState(0);
+  useMotionValueEvent(posMV, "change", (p) => {
+    const a = Math.round(p);
+    if (a !== active) setActive(a);
+  });
 
   const goTo = (i: number) => {
     const el = ref.current;
@@ -108,75 +108,38 @@ function Wheel() {
         </div>
 
         {/* the ring */}
-        <div className="relative flex flex-1 items-center justify-center" style={{ perspective: `${Math.round(R * 3.2)}px`, perspectiveOrigin: "50% 30%" }}>
-          <div
-            className="relative"
-            style={{
-              width: W,
-              height: H,
-              transformStyle: "preserve-3d",
-              transform: `translateY(${(1 - ease) * 80}px) translateZ(${-R}px) rotateX(${-TILT}deg) rotateY(${rot + (1 - ease) * 40}deg) scale(${0.85 + 0.15 * ease})`,
-            }}
-          >
-            {/* floor of the ring: the oval in the sketch */}
+        <div className="relative flex min-h-0 flex-1 items-center justify-center" style={{ perspective: `${Math.round(R * 3.2)}px`, perspectiveOrigin: "50% 30%" }}>
+          {/* floor: a flat oval drawn behind the ring (outside its 3D space, so it can never cut across a card) */}
+          <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2" style={{ opacity: easeMV, transform: floorTransform }}>
             <div
-              aria-hidden
-              className="absolute left-1/2 top-1/2 rounded-full border-[10px] border-sand/70 md:border-[14px]"
+              className="-translate-x-1/2 rounded-[50%] border-[10px] border-sand/60 md:border-[12px]"
               style={{
-                width: R * 2 + W * 0.35,
-                height: R * 2 + W * 0.35,
-                transform: `translate(-50%, -50%) translateY(${H / 2 + 18}px) rotateX(90deg)`,
-                background: "radial-gradient(circle, rgb(216 195 165 / 0.10) 55%, rgb(216 195 165 / 0.35) 70%, transparent 71%)",
-                opacity: ease,
+                width: R * 2.05 + W * 0.2,
+                height: (R * 2.05 + W * 0.2) * 0.3,
+                marginTop: H * 0.22,
+                background: "radial-gradient(ellipse, rgb(216 195 165 / 0.08) 50%, rgb(216 195 165 / 0.32) 70%, transparent 71%)",
               }}
             />
-            {items.map((p, i) => {
-              const ang = i * step + rot; // where this banner sits on the ring now (0 = front)
-              const facing = Math.cos((ang * Math.PI) / 180); // 1 front, -1 back
-              const isFront = i === active;
-              // banners appear one after another during the reveal
-              const appear = Math.min(1, Math.max(0, reveal * (n + 2) - i));
-              return (
-                <button
-                  key={p.slug}
-                  type="button"
-                  aria-label={isFront ? `Open ${p.name}` : `Turn to ${p.name}`}
-                  tabIndex={isFront ? 0 : -1}
-                  onClick={() => (isFront ? router.push(`/project/${p.slug}`) : goTo(i))}
-                  className="absolute inset-0 cursor-pointer"
-                  style={{
-                    transformStyle: "preserve-3d",
-                    transform: `rotateY(${i * step}deg) translateZ(${R}px) scale(${0.6 + 0.4 * appear})`,
-                    visibility: appear > 0 ? "visible" : "hidden",
-                  }}
-                >
-                  {/* front face */}
-                  <span
-                    className="absolute inset-0 overflow-hidden rounded-[var(--radius-card)] bg-white shadow-lift ring-1 ring-black/5"
-                    style={{ backfaceVisibility: "hidden", opacity: appear, filter: `brightness(${0.55 + 0.45 * Math.max(0, facing)}) saturate(${0.5 + 0.5 * Math.max(0, facing)})` }}
-                  >
-                    <PropertyImage src={p.image} alt={p.name} sizes="360px" priority={i < 3} />
-                    <span className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/10 to-transparent" />
-                    <BannerText p={p} />
-                  </span>
-                  {/* back face: seen through the far side of the ring */}
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 overflow-hidden rounded-[var(--radius-card)] bg-sand"
-                    style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", opacity: appear }}
-                  >
-                    <span className="absolute inset-0 scale-x-[-1] opacity-40 blur-[1px]">
-                      <PropertyImage src={p.image} alt="" sizes="200px" />
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          </motion.div>
+          <motion.div className="relative" style={{ width: W, height: H, transformStyle: "preserve-3d", transform: ringTransform }}>
+            {items.map((p, i) => (
+              <WheelCard
+                key={p.slug}
+                p={p}
+                i={i}
+                n={n}
+                R={R}
+                posMV={posMV}
+                revealMV={revealMV}
+                isFront={i === active}
+                onClick={() => (i === active ? router.push(`/project/${p.slug}`) : goTo(i))}
+              />
+            ))}
+          </motion.div>
         </div>
 
         {/* details of the front banner + controls */}
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-3 px-5 md:px-8" style={{ opacity: ease }}>
+        <motion.div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col items-center gap-3 px-5 pt-2 md:px-8" style={{ opacity: easeMV }}>
           <motion.div key={a.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="text-center">
             <p className="text-[13px] text-charcoal/70">
               {deal ? `${u.label} · ${u.sqft.toLocaleString("en-IN")} sq ft · ${a.status}` : `${a.status} · possession ${a.possession}`}
@@ -211,9 +174,72 @@ function Wheel() {
               View home <IArrowRight size={15} />
             </Link>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
+  );
+}
+
+/** the ring position (0 … n-1) for a scroll progress; each banner dwells at the front before the turn */
+function wheelPos(v: number, n: number) {
+  const turn = Math.min(1, Math.max(0, (v - REVEAL) / (0.96 - REVEAL)));
+  const raw = turn * (n - 1);
+  const base = Math.floor(raw);
+  const f = raw - base;
+  const g = f < 0.3 ? 0 : f > 0.7 ? 1 : ((t) => t * t * (3 - 2 * t))((f - 0.3) / 0.4);
+  return Math.min(n - 1, base + g);
+}
+
+function WheelCard({
+  p,
+  i,
+  n,
+  R,
+  posMV,
+  revealMV,
+  isFront,
+  onClick,
+}: {
+  p: Project;
+  i: number;
+  n: number;
+  R: number;
+  posMV: MotionValue<number>;
+  revealMV: MotionValue<number>;
+  isFront: boolean;
+  onClick: () => void;
+}) {
+  const step = 360 / n;
+  const appear = useTransform(revealMV, (r) => Math.min(1, Math.max(0, r * (n + 2) - i)));
+  const transform = useTransform(appear, (a) => `rotateY(${i * step}deg) translateZ(${R}px) scale(${0.6 + 0.4 * a})`);
+  const visibility = useTransform(appear, (a) => (a > 0 ? "visible" : "hidden"));
+  const filter = useTransform(posMV, (pos) => {
+    const facing = Math.max(0, Math.cos(((i - pos) * step * Math.PI) / 180));
+    return `brightness(${0.55 + 0.45 * facing}) saturate(${0.5 + 0.5 * facing})`;
+  });
+  return (
+    <motion.button
+      type="button"
+      aria-label={isFront ? `Open ${p.name}` : `Turn to ${p.name}`}
+      tabIndex={isFront ? 0 : -1}
+      onClick={onClick}
+      className="absolute inset-0 cursor-pointer"
+      style={{ transformStyle: "preserve-3d", transform, visibility }}
+    >
+      <motion.span
+        className="absolute inset-0 overflow-hidden rounded-[var(--radius-card)] bg-white shadow-lift ring-1 ring-black/5"
+        style={{ backfaceVisibility: "hidden", opacity: appear, filter }}
+      >
+        <PropertyImage src={p.image} alt={p.name} sizes="360px" priority={i < 3} />
+        <span className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/10 to-transparent" />
+        <BannerText p={p} />
+      </motion.span>
+      <motion.span aria-hidden className="absolute inset-0 overflow-hidden rounded-[var(--radius-card)] bg-sand" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", opacity: appear }}>
+        <span className="absolute inset-0 scale-x-[-1] opacity-40 blur-[1px]">
+          <PropertyImage src={p.image} alt="" sizes="200px" />
+        </span>
+      </motion.span>
+    </motion.button>
   );
 }
 

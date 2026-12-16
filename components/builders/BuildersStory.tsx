@@ -107,19 +107,35 @@ function BuilderCard({ b, i }: { b: Builder; i: number }) {
   );
 }
 
+/**
+ * The ring's turn, eased out as the ring opens back into a skyline: the shortest way back to 0°,
+ * so scrolling up always returns the towers upright, in their original order.
+ */
+function unwind(spin: number, bend: number) {
+  const k = Math.min(1, Math.max(0, (bend - 0.6) / 0.4));
+  const short = ((((spin % 360) + 540) % 360) - 180); // −180 … 180
+  return short * k * k * (3 - 2 * k);
+}
+
 function Story() {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const p = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
   const [bend, setBend] = useState(reduce ? 1 : 0);
-  useMotionValueEvent(p, "change", (v) => !reduce && setBend(Math.min(1, Math.max(0, (v - BEND_FROM) / (BEND_TO - BEND_FROM)))));
+  const [selected, setSelected] = useState(-1);
+  useMotionValueEvent(p, "change", (v) => {
+    if (reduce) return;
+    const b = Math.min(1, Math.max(0, (v - BEND_FROM) / (BEND_TO - BEND_FROM)));
+    setBend((prev) => (Math.abs(prev - b) < 0.002 && b !== 0 && b !== 1 ? prev : b));
+    // scrolling back up past the wheel: let go of the chosen builder so the heading returns
+    if (b < 0.5) setSelected(-1);
+  });
 
   const spinMV = useMotionValue(0);
   const [spin, setSpin] = useState(0);
   useMotionValueEvent(spinMV, "change", setSpin);
   const [spinning, setSpinning] = useState(false);
-  const [selected, setSelected] = useState(-1);
   const ready = bend >= 0.98;
 
   const spinTo = (target?: number) => {
@@ -127,7 +143,8 @@ function Story() {
     const n = BUILDERS.length;
     let pick = target ?? Math.floor(Math.random() * n);
     if (target === undefined && pick === selected) pick = (pick + 1 + Math.floor(Math.random() * (n - 1))) % n;
-    const cur = spinMV.get();
+    const cur = ((((spinMV.get() % 360) + 540) % 360) - 180);
+    spinMV.set(cur);
     // builder `pick` sits at pick × 72° on the ring; turn so it ends under the pointer at 12 o'clock
     const rest = ((((-pick * SEGMENT_DEG - cur) % 360) + 360) % 360) || 360;
     const turns = reduce ? 0 : target !== undefined ? 1 : 4;
@@ -167,7 +184,7 @@ function Story() {
               aria-label="Spin the builders wheel"
               className="relative aspect-square h-auto max-h-full w-full max-w-[min(100%,560px)] cursor-pointer disabled:cursor-default"
             >
-              <BuilderSpinWheel bend={bend} spin={spin} selected={selected} />
+              <BuilderSpinWheel bend={bend} spin={unwind(spin, bend)} selected={selected} />
             </button>
             <motion.button
               type="button"
