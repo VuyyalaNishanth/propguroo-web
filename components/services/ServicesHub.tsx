@@ -9,6 +9,7 @@ import { ICheck, IChevronDown, IPhone, IShield, IUser, ISearch, IWhatsApp } from
 import { btn } from "@/components/ui/primitives";
 import { SERVICES } from "@/lib/data";
 import { store, useStore } from "@/lib/store";
+import GuideSection from "./GuideSection";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -398,6 +399,7 @@ export default function ServicesHub() {
   return (
     <>
       <Hero />
+      <GuideSection />
       <Journey />
       <PromiseAndCall />
     </>

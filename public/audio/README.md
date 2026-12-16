@@ -1,0 +1,1 @@
+Put the services guide voice here as `services-guide.mp3` (Bhargav's ElevenLabs recording of the script in `lib/guideScript.ts`). Until it exists, the page reads the script with the browser's own voice.
