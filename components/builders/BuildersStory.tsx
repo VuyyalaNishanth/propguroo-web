@@ -2,29 +2,22 @@
 
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring, useTransform, useReducedMotion, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import BuilderSkyline from "./BuilderSkyline";
+import BuilderSpinWheel from "./BuilderSpinWheel";
 import { useLead } from "@/components/leads/LeadProvider";
 import { IArrowRight, IPhone } from "@/components/ui/Icons";
 import { BUILDERS, liveProjects, type Builder } from "@/lib/builders";
 
 /*
  * /builders opening, told on scroll (desktop):
- *  1. heading on the left, the skyline on the right
- *  2. scroll: the skyline zooms in and is cut into a circle in the centre; the page turns dark
+ *  1. heading on the left, the builders spin wheel on the right
+ *  2. scroll: the spin wheel zooms in and is cut into a circle in the centre; the page turns dark
  *  3. scroll: the circle glides to the right; the left side walks through the builder network,
- *     and the circle zooms onto each builder's tower in turn
- * Phones get a static version (heading, skyline, then the builders as a list).
+ *     and the wheel lights up each builder's ring in turn
+ * Phones get a static version (heading, spin wheel, then the builders as a list).
  */
 
 const PARTNERS = BUILDERS.filter((b) => !b.soon);
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-// where each tower sits inside the square stage (fractions of the stage), matching BuilderSkyline's drawing
-const FOCUS: Record<string, [number, number]> = {
-  brigade: [0.5, 0.44],
-  sattva: [0.79, 0.62],
-  "brik-boly": [0.2, 0.68],
-};
 
 // scroll progress → which slide the left side shows (0 = network intro, then one per builder)
 const SLIDE_AT = [0.42, 0.56, 0.71, 0.86];
@@ -108,7 +101,7 @@ function Desktop() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const p = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.4 });
 
-  // theme: light → dark as the skyline turns into a circle
+  // theme: light → dark as the wheel stage turns into a circle
   const bg = useTransform(p, [0.1, 0.28], ["#F5F2EC", "#2B2A28"]);
   // heading leaves, builder content arrives
   const heroOpacity = useKeys(p, [0, 0.06, 0.18], [1, 1, 0]);
@@ -123,17 +116,6 @@ function Desktop() {
   const radius = useTransform(p, [0.1, 0.26], ["0%", "50%"]);
   const fill = useTransform(p, [0.1, 0.26], ["rgba(239,228,212,0)", "rgba(239,228,212,1)"]);
   const ring = useKeys(p, [0.22, 0.32], [0, 1]);
-
-  // zoom inside the circle: overview, then each tower in turn
-  const b0 = FOCUS[PARTNERS[0]?.slug] ?? [0.5, 0.5];
-  const b1 = FOCUS[PARTNERS[1]?.slug] ?? [0.5, 0.5];
-  const b2 = FOCUS[PARTNERS[2]?.slug] ?? [0.5, 0.5];
-  const K = [0, 0.1, 0.28, 0.5, 0.58, 0.66, 0.73, 0.81, 0.88, 1];
-  const z = useKeys(p, K, [1, 1, 1.18, 1.18, 1.85, 1.85, 1.85, 1.85, 1.85, 1.85]);
-  const fx = useKeys(p, K, [0.5, 0.5, 0.5, 0.5, b0[0], b0[0], b1[0], b1[0], b2[0], b2[0]]);
-  const fy = useKeys(p, K, [0.5, 0.5, 0.5, 0.5, b0[1], b0[1], b1[1], b1[1], b2[1], b2[1]]);
-  const innerX = useTransform([z, fx] as MotionValue<number>[], ([zz, f]: number[]) => (0.5 - f) * S * zz);
-  const innerY = useTransform([z, fy] as MotionValue<number>[], ([zz, f]: number[]) => (0.5 - f) * S * zz);
 
   const [slide, setSlide] = useState(0);
   useMotionValueEvent(p, "change", (v) => {
@@ -191,15 +173,15 @@ function Desktop() {
             </div>
           </motion.div>
 
-          {/* 2. the skyline stage: becomes a circle, zooms, moves */}
+          {/* 2. the spin wheel stage: becomes a circle, moves right */}
           <div ref={stageBox} className="pointer-events-none absolute left-1/2 top-1/2" style={{ width: S, height: S, marginLeft: -S / 2, marginTop: -S / 2 }}>
             <motion.div style={{ x: stageX, scale: stageScale }} className="relative size-full">
               <motion.div style={{ opacity: ring }} className="absolute -inset-4 rounded-full border border-sand/40" />
               <motion.div style={{ opacity: ring }} className="absolute -inset-9 animate-[spin_40s_linear_infinite] rounded-full border border-dashed border-sand/25" />
               <motion.div style={{ borderRadius: radius, backgroundColor: fill }} className="relative size-full overflow-hidden">
-                <motion.div style={{ x: innerX, y: innerY, scale: z }} className="flex size-full items-center">
-                  <BuilderSkyline />
-                </motion.div>
+                <div className="flex size-full items-center">
+                  <BuilderSpinWheel active={slide - 1} />
+                </div>
               </motion.div>
             </motion.div>
           </div>
@@ -217,7 +199,7 @@ function Mobile() {
         <h1 className="mt-2 font-serif text-[36px] leading-[1.05]">Top builders, one trusted desk</h1>
         <p className="mt-3 text-[15.5px] text-charcoal/70">Only RERA-registered projects from established builders.</p>
         <div className="mx-auto mt-6 max-w-[360px]">
-          <BuilderSkyline />
+          <BuilderSpinWheel />
         </div>
       </div>
       <div className="bg-charcoal px-5 py-10 text-limewash">
@@ -250,7 +232,7 @@ export default function BuildersStory() {
               <h1 className="mt-3 font-serif text-[52px] leading-[1.05]">Top builders, one trusted desk</h1>
               <p className="mt-4 text-[17px] text-charcoal/70">Only RERA-registered projects from established builders.</p>
             </div>
-            <BuilderSkyline />
+            <BuilderSpinWheel />
           </div>
         </section>
       ) : (
