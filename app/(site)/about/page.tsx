@@ -48,8 +48,8 @@ export default function AboutPage() {
           <h2 className="font-serif text-[34px]">Contact</h2>
           <dl className="mt-6 space-y-4 text-[15px]">
             <div><dt className="text-charcoal/60">Office</dt><dd className="font-medium">{SITE.office}</dd></div>
-            <div><dt className="text-charcoal/60">Phone</dt><dd className="font-medium">{SITE.phone || "[Phone number]"}</dd></div>
-            <div><dt className="text-charcoal/60">Email</dt><dd className="font-medium">{SITE.email || "[Email address]"}</dd></div>
+            <div><dt className="text-charcoal/60">Phone</dt><dd className="font-medium"><a href={`tel:+91${SITE.phone}`} className="hover:text-terracotta">{SITE.phoneDisplay}</a> (help desk)</dd></div>
+            <div><dt className="text-charcoal/60">Email</dt><dd className="font-medium"><a href={`mailto:${SITE.email}`} className="hover:text-terracotta">{SITE.email}</a></dd></div>
             <div><dt className="text-charcoal/60">RERA agent no.</dt><dd className="font-medium">{SITE.reraAgentNo}</dd></div>
           </dl>
           <div className="mt-6 grid h-48 place-items-center rounded-[var(--radius-card)] border border-dashed border-cement text-sm text-charcoal/60">Office map (Google Maps key needed)</div>

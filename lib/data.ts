@@ -61,6 +61,8 @@ export interface Project {
   slug: string;
   name: string;
   builder: string;
+  /** city slug from CITIES (every sample listing is in Bangalore) */
+  city: string;
   locality: string;
   localitySlug: string;
   categories: CategorySlug[];
@@ -101,6 +103,7 @@ export const PROJECTS: Project[] = [
     slug: "cement-park-residences",
     name: "Cement Park Residences",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Whitefield",
     localitySlug: "whitefield",
     categories: ["hot-deals", "flats"],
@@ -125,6 +128,7 @@ export const PROJECTS: Project[] = [
     slug: "terra-grove-villas",
     name: "Terra Grove Villas",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Sarjapur Road",
     localitySlug: "sarjapur-road",
     categories: ["hot-deals", "villas"],
@@ -147,6 +151,7 @@ export const PROJECTS: Project[] = [
     slug: "sandstone-duplex-homes",
     name: "Sandstone Duplex Homes",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Devanahalli",
     localitySlug: "devanahalli",
     categories: ["hot-deals", "villas"],
@@ -169,6 +174,7 @@ export const PROJECTS: Project[] = [
     slug: "ochre-heights",
     name: "Ochre Heights",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Hebbal",
     localitySlug: "hebbal",
     categories: ["new-launch", "high-rises", "flats"],
@@ -191,6 +197,7 @@ export const PROJECTS: Project[] = [
     slug: "clay-lane-apartments",
     name: "Clay Lane Apartments",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Electronic City",
     localitySlug: "electronic-city",
     categories: ["new-launch", "flats"],
@@ -213,6 +220,7 @@ export const PROJECTS: Project[] = [
     slug: "riverstone-towers",
     name: "Riverstone Towers",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Whitefield",
     localitySlug: "whitefield",
     categories: ["high-rises", "flats"],
@@ -235,6 +243,7 @@ export const PROJECTS: Project[] = [
     slug: "monsoon-bay-villas",
     name: "Monsoon Bay Villas",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Hennur",
     localitySlug: "hennur",
     categories: ["new-launch", "villas"],
@@ -257,6 +266,7 @@ export const PROJECTS: Project[] = [
     slug: "banyan-acres-plots",
     name: "Banyan Acres",
     builder: "Sample builder",
+    city: "bangalore",
     locality: "Devanahalli",
     localitySlug: "devanahalli",
     categories: ["new-launch", "plots"],
@@ -278,13 +288,35 @@ export const PROJECTS: Project[] = [
   },
 ];
 
+/**
+ * Cities for the location toggle in the header. Bangalore is the pilot; the rest are listed
+ * as "coming soon" so buyers can ask to be told when we open there.
+ */
+export interface City {
+  slug: string;
+  name: string;
+  live: boolean;
+}
+export const CITIES: City[] = [
+  { slug: "bangalore", name: "Bangalore", live: true },
+  { slug: "mysuru", name: "Mysuru", live: false },
+  { slug: "mangaluru", name: "Mangaluru", live: false },
+  { slug: "hubballi", name: "Hubballi", live: false },
+  { slug: "hyderabad", name: "Hyderabad", live: false },
+  { slug: "chennai", name: "Chennai", live: false },
+  { slug: "pune", name: "Pune", live: false },
+  { slug: "mumbai", name: "Mumbai", live: false },
+];
+export const DEFAULT_CITY = "bangalore";
+export const cityName = (slug?: string) => CITIES.find((c) => c.slug === slug)?.name ?? "Bangalore";
+
 export const LOCALITIES = [
-  { slug: "whitefield", name: "Whitefield", note: "IT corridor, metro" },
-  { slug: "sarjapur-road", name: "Sarjapur Road", note: "Villas, schools" },
-  { slug: "devanahalli", name: "Devanahalli", note: "Airport, plots" },
-  { slug: "hebbal", name: "Hebbal", note: "Lake, Manyata" },
-  { slug: "electronic-city", name: "Electronic City", note: "IT parks" },
-  { slug: "hennur", name: "Hennur", note: "Villas, ORR" },
+  { city: "bangalore", slug: "whitefield", name: "Whitefield", note: "IT corridor, metro" },
+  { city: "bangalore", slug: "sarjapur-road", name: "Sarjapur Road", note: "Villas, schools" },
+  { city: "bangalore", slug: "devanahalli", name: "Devanahalli", note: "Airport, plots" },
+  { city: "bangalore", slug: "hebbal", name: "Hebbal", note: "Lake, Manyata" },
+  { city: "bangalore", slug: "electronic-city", name: "Electronic City", note: "IT parks" },
+  { city: "bangalore", slug: "hennur", name: "Hennur", note: "Villas, ORR" },
 ];
 
 export interface Service {
@@ -294,6 +326,12 @@ export interface Service {
   does: string;
   steps: string[];
   needs: string[];
+  /** a clickable package on /services (big card with picture, tag and what's included) */
+  pkg?: {
+    tag: string;
+    image: string;
+    includes: string[];
+  };
 }
 
 /** From the PRD services table. Document lists to be confirmed by the panel lawyer before launch. */
@@ -323,37 +361,82 @@ export const SERVICES: Service[] = [
     needs: ["KYC", "Layout approval", "DC conversion", "EC for 15 to 30 years", "Survey sketch"],
   },
   {
+    slug: "interiors",
+    title: "Interiors",
+    short: "Design and fit-out for your new home, flat 15% off for PropGuroo buyers.",
+    does: "Bought a home without interiors? Our vetted design studios do the full fit-out at better than market price, and every PropGuroo buyer gets a flat 15% off the service. Start in our 3D maker, or tell us what you need.",
+    steps: ["Pick rooms and style", "Site measurement", "3D design", "Quote with 15% off", "Execution", "Handover"],
+    needs: ["Floor plan or flat number", "Rough budget", "Possession date"],
+    pkg: {
+      tag: "Flat 15% off",
+      image: "/images/living-wood.jpg",
+      includes: ["Make it yourself in the PropGuroo 3D maker", "Modular kitchen, wardrobes, false ceiling, lighting", "Vetted studios, one point of contact"],
+    },
+  },
+  {
     slug: "home-loan",
     title: "Home loan",
-    short: "Eligibility check and bank offers compared for you.",
-    does: "We check your eligibility and compare offers from leading banks so you can choose the best rate.",
-    steps: ["Eligibility check", "Documents", "Sanction", "Disbursal"],
-    needs: ["Salary slips or ITR", "Bank statements (6 months)", "KYC"],
+    short: "We check which lenders will fund your home and handle the process for you.",
+    does: "As your loan facilitator, we check your eligibility, find out which lenders are available for the home you want to buy, compare their offers and handle the paperwork through to disbursal.",
+    steps: ["Enquiry", "Eligibility check", "Lender availability for your property", "Offers compared", "Documents and sanction", "Disbursal"],
+    needs: ["Salary slips or ITR (2 years)", "Bank statements (6 months)", "PAN and Aadhaar", "Property documents (we collect these from the builder)"],
+    pkg: {
+      tag: "Loan facilitator",
+      image: "/images/hall-gallery.jpg",
+      includes: ["Eligibility and lender availability check", "Offers from several lenders compared", "Paperwork handled until disbursal"],
+    },
+  },
+  {
+    slug: "consultation",
+    title: "Property consultation",
+    short: "Which property to buy, and why. An honest shortlist from a buyer-only advisor.",
+    does: "Not sure what to buy? A PropGuroo advisor looks at your budget, family, commute and goals (self-use or investment), then tells you which properties fit and why, with the trade-offs laid out plainly.",
+    steps: ["Tell us your brief", "Advisor call", "Shortlist with reasons", "Side-by-side comparison", "Site visits", "Decision"],
+    needs: ["Budget range", "Preferred areas or office location", "Self-use or investment"],
+    pkg: {
+      tag: "Buyer-only advice",
+      image: "/images/living-bright.jpg",
+      includes: ["Shortlist of homes that fit your brief", "Why each one, and what to watch out for", "Price, area and builder comparison"],
+    },
   },
   {
     slug: "legal-check",
-    title: "Legal check",
-    short: "A lawyer reviews the title and your agreement.",
-    does: "A property lawyer verifies the title and reviews your agreement before you sign.",
-    steps: ["Upload documents", "Lawyer review", "Written report"],
-    needs: ["The property documents listed for your purchase type"],
+    title: "Legal support and document verification",
+    short: "A property lawyer verifies the title and documents before you pay.",
+    does: "A property lawyer verifies the title, approvals and every document for the home you want to buy, reviews your agreement before you sign, and explains the findings in plain language.",
+    steps: ["Share documents", "Title and approvals check", "Agreement review", "Written report", "Registration support"],
+    needs: ["Sale deed and mother deed chain", "Encumbrance certificate (EC)", "Khata and tax receipts", "Approved plan and RERA certificate", "Draft sale agreement"],
+    pkg: {
+      tag: "Lawyer verified",
+      image: "/images/bedroom.jpg",
+      includes: ["Title and approvals verified", "Agreement reviewed before you sign", "Plain-language written report"],
+    },
   },
-  {
-    slug: "interiors",
-    title: "Interiors",
-    short: "Design and fit-out once you have the keys.",
-    does: "Interior design and fit-out packages from vetted studios, once you have the keys.",
-    steps: ["Brief", "Design", "Quote", "Execution"],
-    needs: ["Floor plan", "Budget"],
-  },
+];
+
+/**
+ * Lender name labels on the home loan page, for showcase only (Bhargav, 17 Dec 2026).
+ * Text labels in our own type, not the banks' logos. Confirm tie-ups before using them in ads.
+ */
+export const LENDERS = [
+  { name: "SBI", color: "#1f5aa6" },
+  { name: "HDFC Bank", color: "#0b3f8c" },
+  { name: "ICICI Bank", color: "#ad1e23" },
+  { name: "Axis Bank", color: "#8a1d4a" },
+  { name: "Kotak Mahindra Bank", color: "#c8102e" },
+  { name: "Bank of Baroda", color: "#e35205" },
+  { name: "LIC Housing Finance", color: "#1b4f9c" },
+  { name: "Bajaj Housing Finance", color: "#005baa" },
 ];
 
 export const SITE = {
   reraAgentNo: "[YOUR RERA NUMBER]",
   /** WhatsApp business number, digits only with country code. Empty until the BSP is picked. */
   whatsapp: "",
-  phone: "",
-  email: "",
+  /** help desk (17 Dec 2026) */
+  phone: "7816029870",
+  phoneDisplay: "78160 29870",
+  email: "helpguroo@propguroo.com",
   office: "[Office address], Bangalore",
 };
 

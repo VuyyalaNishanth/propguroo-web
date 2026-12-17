@@ -9,6 +9,8 @@ import { btn } from "@/components/ui/primitives";
 import { SERVICES } from "@/lib/data";
 import { store, useStore } from "@/lib/store";
 import GuideSection from "./GuideSection";
+import ServicePackages from "./ServicePackages";
+import { HelpDeskLinks } from "@/components/layout/HelpMenu";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -27,7 +29,7 @@ function Hero() {
   const words = ["One", "advisor.", "Shortlist", "to", "keys."];
   const reduce = useReducedMotion();
   return (
-    <section className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 pb-6 pt-8 md:grid-cols-[1.05fr_1fr] md:px-8 md:pt-10">
+    <section className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 pb-10 pt-8 md:grid-cols-[1.05fr_1fr] md:px-8 md:pb-12 md:pt-10">
       <div>
         <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
           Services
@@ -53,7 +55,7 @@ function Hero() {
           <button type="button" onClick={() => open({ kind: "expert" })} className={btn.primary}>
             <IPhone size={18} /> Talk to an advisor
           </button>
-          <button type="button" onClick={() => jump("journey")} className={btn.outline}>
+          <button type="button" onClick={() => jump("packages")} className={btn.outline}>
             Explore services
           </button>
         </motion.div>
@@ -98,7 +100,7 @@ function Journey() {
   useMotionValueEvent(p, "change", (v) => !reduce && setReached(Math.min(JOURNEY.length, Math.floor(v * (JOURNEY.length - 1) + 1.05))));
 
   return (
-    <section ref={ref} id="journey" className="mx-auto mt-14 max-w-[1200px] px-5 md:mt-16 md:px-8">
+    <section ref={ref} id="journey" className="mx-auto max-w-[1200px] px-5 md:px-8">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">The PropGuroo way</p>
         <h2 className="mt-2 font-serif text-[30px] leading-tight md:text-[38px]">Six steps from first call to keys</h2>
@@ -292,7 +294,7 @@ function CallForm() {
 /** Promises (left, dark) and the call-back form (right, light) in one container. */
 function PromiseAndCall() {
   return (
-    <section className="mx-auto max-w-[1200px] px-5 py-14 md:px-8 md:py-20">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <div className="grid overflow-hidden rounded-[28px] bg-charcoal text-limewash md:grid-cols-[1.15fr_1fr]">
         <div className="flex flex-col justify-center px-6 py-9 md:px-12 md:py-12">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sand">Our promise</p>
@@ -330,12 +332,38 @@ function PromiseAndCall() {
   );
 }
 
+function HelpDesk() {
+  return (
+    <div className="mx-auto grid max-w-[1200px] items-center gap-6 px-5 lg:grid-cols-[0.7fr_2fr] md:px-8">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Help and support</p>
+        <h2 className="mt-2 font-serif text-[28px] leading-tight md:text-[34px]">Talk to our help desk</h2>
+        <p className="mt-2 text-[15px] text-charcoal/70">Questions about a service, a visit or your account? Call, email or ask for a call back.</p>
+      </div>
+      <HelpDeskLinks />
+    </div>
+  );
+}
+
+/** Sections alternate band colours with no gaps between them: cream, sand, white, cream, navy. */
 export default function ServicesHub() {
   return (
     <>
-      <Hero />
-      <Journey />
-      <PromiseAndCall />
+      <div className="band-cream">
+        <Hero />
+      </div>
+      <section id="packages" className="band-sand scroll-mt-16 py-12 md:py-16">
+        <ServicePackages />
+      </section>
+      <div className="band-white py-12 md:py-16">
+        <Journey />
+      </div>
+      <div className="band-cream py-12 md:py-16">
+        <PromiseAndCall />
+      </div>
+      <section className="band-navy py-12 pb-28 md:py-14">
+        <HelpDesk />
+      </section>
     </>
   );
 }

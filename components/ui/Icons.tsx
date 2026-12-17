@@ -59,3 +59,5 @@ export const ISend = (p: P) => <svg {...b(p)}><path d="M4 12 20 4l-6 16-3-7z" />
 export const IPlus = (p: P) => <svg {...b(p)}><path d="M12 5v14M5 12h14" /></svg>;
 export const IClock = (p: P) => <svg {...b(p)}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
 export const IStarFill = ({ filled, ...p }: P & { filled?: boolean }) => <svg {...b(p)} fill={filled ? "currentColor" : "none"}><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>;
+export const IMail = (p: P) => <svg {...b(p)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></svg>;
+export const IHelp = (p: P) => <svg {...b(p)}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8M12 17h.01" /></svg>;

@@ -8,13 +8,15 @@ import { ICheck } from "@/components/ui/Icons";
 import { PROJECTS, SERVICES, SITE, formatPrice, getProject } from "@/lib/data";
 import { store, useStore } from "@/lib/store";
 
-export type LeadKind = "site-visit" | "expert" | "callback" | "whatsapp" | "service" | "commercial-notify" | "emi";
+export type LeadKind = "site-visit" | "expert" | "callback" | "whatsapp" | "service" | "commercial-notify" | "emi" | "city-notify" | "help";
 
 interface OpenArgs {
   kind: LeadKind;
   project?: string;
   unit?: string;
   service?: string;
+  /** city slug, for "tell me when you open in …" */
+  city?: string;
 }
 
 const Ctx = createContext<{ open: (a: OpenArgs) => void } | null>(null);
@@ -33,6 +35,8 @@ const TITLES: Record<LeadKind, string> = {
   service: "Request this service",
   "commercial-notify": "Notify me",
   emi: "EMI calculator",
+  "city-notify": "Tell me when you open here",
+  help: "Help desk: request a call back",
 };
 
 export function LeadProvider({ children }: { children: ReactNode }) {
@@ -77,6 +81,7 @@ export function LeadForm({
   project,
   unit,
   service,
+  city,
   onDone,
   inline,
 }: OpenArgs & { onDone?: () => void; inline?: boolean }) {
@@ -117,7 +122,7 @@ export function LeadForm({
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, name: name.trim(), phone: digits, project: projectSlug || undefined, unit, service, when, message: message || undefined, sourcePage: pathname }),
+        body: JSON.stringify({ kind, name: name.trim(), phone: digits, project: projectSlug || undefined, unit, service, city, when, message: message || undefined, sourcePage: pathname }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
@@ -145,6 +150,10 @@ export function LeadForm({
               ? "Your advisor will call to confirm the visit, then send the details on WhatsApp."
               : kind === "commercial-notify"
                 ? "We'll tell you as soon as commercial listings go live."
+                : kind === "city-notify"
+                  ? "We'll tell you as soon as homes in your city are listed."
+                  : kind === "help"
+                    ? "Our help desk will call you back shortly."
                 : "Your PropGuroo advisor will call you shortly."}
         </p>
         {onDone && (
@@ -215,7 +224,7 @@ export function LeadForm({
         </>
       )}
 
-      {(kind === "expert" || kind === "service" || kind === "whatsapp") && (
+      {(kind === "expert" || kind === "service" || kind === "whatsapp" || kind === "help") && (
         <Field label="Anything we should know? (optional)">
           <textarea className={`${inputCls} h-24 resize-none py-3`} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Budget, preferred areas, questions…" />
         </Field>
@@ -237,7 +246,7 @@ export function LeadForm({
       )}
 
       <button type="submit" disabled={status === "sending"} className={`${btn.primary} w-full`}>
-        {status === "sending" ? "Sending…" : kind === "site-visit" ? "Confirm site visit" : kind === "commercial-notify" ? "Notify me" : "Request a call"}
+        {status === "sending" ? "Sending…" : kind === "site-visit" ? "Confirm site visit" : kind === "commercial-notify" || kind === "city-notify" ? "Notify me" : "Request a call"}
       </button>
       <p className="mt-4 text-center text-xs text-cement">Your number goes only to your PropGuroo advisor and is never sold to other agents.</p>
     </form>
