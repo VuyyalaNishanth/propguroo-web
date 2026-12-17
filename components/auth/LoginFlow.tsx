@@ -9,6 +9,7 @@ import { Logo } from "@/components/brand/Logo";
 import { Field, btn, inputCls } from "@/components/ui/primitives";
 import { IChevronLeft } from "@/components/ui/Icons";
 import { store } from "@/lib/store";
+import { startSession } from "@/lib/api";
 
 type Step = "phone" | "otp" | "profile";
 
@@ -39,22 +40,24 @@ export default function LoginFlow() {
     setTimeout(() => boxes.current[0]?.focus(), 350);
   };
 
-  const verify = (e?: React.FormEvent) => {
+  const verify = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (otp.join("").length < 6) return setError("Enter the 6-digit code.");
     setError("");
     const existing = store.get().user;
     if (existing?.phone === digits) {
       store.login({ ...existing });
+      await startSession(existing.name, existing.phone);
       router.push(next ?? (existing.onboarded ? "/home" : "/welcome-tour"));
     } else setStep("profile");
   };
 
-  const finish = (e: React.FormEvent) => {
+  const finish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) return setError("Please enter your name.");
     if (!consent) return setError("Please accept the terms and privacy policy to continue.");
     store.login({ name: name.trim(), phone: digits, whatsapp });
+    await startSession(name.trim(), digits);
     router.push(next ?? "/welcome-tour");
   };
 

@@ -51,3 +51,11 @@ export function CategoryIcon({ icon, ...p }: P & { icon: Category["icon"] }) {
   const C = { star: IStar, flame: IFlame, plot: IPlot, flat: IFlat, villa: IVilla, tower: ITower, briefcase: IBriefcase }[icon];
   return <C {...p} />;
 }
+export const IEye = (p: P) => <svg {...b(p)}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></svg>;
+export const ILink = (p: P) => <svg {...b(p)}><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></svg>;
+export const IUsers = (p: P) => <svg {...b(p)}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8" /></svg>;
+export const IChat = (p: P) => <svg {...b(p)}><path d="M4 5h16v11H9l-5 4z" /></svg>;
+export const ISend = (p: P) => <svg {...b(p)}><path d="M4 12 20 4l-6 16-3-7z" /><path d="m11 13 9-9" /></svg>;
+export const IPlus = (p: P) => <svg {...b(p)}><path d="M12 5v14M5 12h14" /></svg>;
+export const IClock = (p: P) => <svg {...b(p)}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+export const IStarFill = ({ filled, ...p }: P & { filled?: boolean }) => <svg {...b(p)} fill={filled ? "currentColor" : "none"}><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>;

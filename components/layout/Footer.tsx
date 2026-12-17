@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand/Logo";
 import { SITE } from "@/lib/data";
 
 const COLS = [
-  { title: "Explore", links: [["New Launch", "/new-launch"], ["Hot Deals", "/hot-deals"], ["Plotted sites", "/plots"], ["Villas", "/villas"], ["High-rises", "/high-rises"]] },
+  { title: "Explore", links: [["New Launch", "/new-launch"], ["Hot Deals", "/hot-deals"], ["Plotted sites", "/plots"], ["Villas", "/villas"], ["High-rises", "/high-rises"], ["Group Buy", "/group-buy"]] },
   { title: "Company", links: [["About", "/about"], ["Builders", "/builders"], ["Services", "/services"], ["Contact", "/about#contact"]] },
   { title: "Legal", links: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["RERA disclaimer", "/legal/rera"], ["Cookie policy", "/legal/cookies"]] },
 ];

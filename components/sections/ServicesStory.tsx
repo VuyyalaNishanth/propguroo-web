@@ -62,7 +62,7 @@ export default function ServicesStory() {
   const s = STEPS[step];
 
   return (
-    <section ref={ref} aria-labelledby="svc-story" className="relative mt-20 md:mt-28" style={{ height: `${STEPS.length * 75 + 60}vh` }}>
+    <section ref={ref} aria-labelledby="svc-story" className="relative" style={{ height: `${STEPS.length * 75 + 60}vh` }}>
       <div className="sticky top-[68px] flex h-[calc(100svh-68px)] items-center overflow-hidden">
         <div className="mx-auto grid w-full max-w-[1200px] items-center gap-4 px-5 md:grid-cols-[0.95fr_1.05fr] md:gap-10 md:px-8">
           {/* text */}

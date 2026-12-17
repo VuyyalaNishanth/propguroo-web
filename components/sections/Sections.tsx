@@ -134,7 +134,7 @@ export function TrustNumbers() {
       initial="hidden"
       whileInView="show"
       viewport={{ once: true }}
-      className="mx-auto mt-10 flex max-w-[760px] items-center justify-center divide-x divide-sand px-5 md:mt-12"
+      className="mx-auto flex max-w-[760px] items-center justify-center divide-x divide-sand px-5"
     >
       {items.map((it) => (
         <motion.li key={it.label} variants={rise} className="flex-1 px-3 text-center md:px-6">
@@ -150,7 +150,7 @@ export function TrustNumbers() {
 export function HotDealsStrip({ limit = 3, carousel }: { limit?: number; carousel?: boolean }) {
   const deals = projectsIn("hot-deals").slice(0, limit);
   return (
-    <section className="mx-auto mt-16 max-w-[1200px] px-5 md:mt-20 md:px-8" aria-labelledby="hd">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8" aria-labelledby="hd">
       <SectionHeading
         eyebrow="Hot Deals · limited units"
         title={<span id="hd">Move-in ready. Priced below market.</span>}
@@ -217,7 +217,7 @@ export function HowItWorks() {
   }, [inView, step, reduce, steps.length]);
 
   return (
-    <section className="mx-auto mt-20 max-w-[1200px] px-5 md:mt-28 md:px-8">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <SectionHeading eyebrow="How it works" title="One advisor, from shortlist to keys" />
       <div ref={ref}>
         <motion.ol variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true }} className="grid gap-8 md:grid-cols-4 md:gap-6">
@@ -275,7 +275,7 @@ export function HowItWorks() {
 /* ---------- 3D walkthrough banner ---------- */
 export function WalkthroughBanner() {
   return (
-    <section className="mx-auto mt-20 max-w-[1200px] px-5 md:mt-28 md:px-8">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <Reveal>
         <div className="relative isolate grid items-center overflow-hidden rounded-[24px] bg-gradient-to-br from-sand-soft via-[#f3e9da] to-limewash md:grid-cols-[0.9fr_1.1fr]">
           <div aria-hidden className="absolute -left-24 -top-24 -z-10 size-72 rounded-full bg-terracotta/10 blur-3xl" />
@@ -307,7 +307,7 @@ export function ServicesGrid() {
 export function ExpertBanner() {
   const open = useLead();
   return (
-    <section className="mx-auto mb-20 mt-20 max-w-[1200px] px-5 md:mb-28 md:mt-28 md:px-8">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <Reveal>
         {/* beach vibes: doodles across the banner, the expert relaxing in the right corner */}
         <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-b from-[#bfe3ec] via-[#e6f2f1] to-[#f6ecdc] text-charcoal">
@@ -343,7 +343,7 @@ export function ExpertBanner() {
 export function LocalityMarquee() {
   const row = [...LOCALITIES, ...LOCALITIES];
   return (
-    <div className="mt-20 overflow-hidden border-y border-charcoal/10 py-5 md:mt-28" aria-label="Localities we cover">
+    <div className="overflow-hidden py-1" aria-label="Localities we cover">
       <div className="flex w-max animate-marquee gap-12 whitespace-nowrap hover:[animation-play-state:paused]">
         {[...row, ...row].map((l, i) => (
           <Link key={i} href={`/search?loc=${l.slug}`} className="font-serif text-2xl text-charcoal/50 transition hover:text-terracotta md:text-3xl">
@@ -359,7 +359,7 @@ export function LocalityMarquee() {
 export function NewLaunchSpotlight() {
   const p = PROJECTS.find((x) => x.slug === "ochre-heights")!;
   return (
-    <section className="mx-auto mt-20 max-w-[1200px] px-5 md:px-8">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <Reveal>
         <Link href={`/project/${p.slug}`} className="group relative isolate block overflow-hidden rounded-[24px]">
           <div className="absolute inset-0 -z-10 transition-transform duration-[1.2s] ease-out group-hover:scale-105">
@@ -383,7 +383,7 @@ export function NewLaunchSpotlight() {
 /* ---------- Explore by locality tiles ---------- */
 export function LocalityTiles() {
   return (
-    <section className="mx-auto mt-20 max-w-[1200px] px-5 md:px-8">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <SectionHeading eyebrow="Bangalore pilot" title="Explore by locality" />
       <motion.ul variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true }} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
         {LOCALITIES.map((l, i) => {
@@ -416,7 +416,7 @@ export function LocalityTiles() {
 export function WalkPicks() {
   const picks = PROJECTS.filter(hasWalkthrough);
   return (
-    <section className="mx-auto mt-20 max-w-[1200px] px-5 md:px-8">
+    <section className="mx-auto max-w-[1200px] px-5 md:px-8">
       <SectionHeading eyebrow="Walk in 3D" title="Walk through before you visit" />
       <div className="grid gap-5 md:grid-cols-2">
         {picks.map((p) => {

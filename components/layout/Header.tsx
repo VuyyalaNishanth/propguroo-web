@@ -126,6 +126,7 @@ export default function Header() {
               )}
             </AnimatePresence>
           </div>
+          {link("/group-buy", "Group Buy")}
           {link("/builders", "Builders")}
           {link("/services", "Services")}
         </nav>

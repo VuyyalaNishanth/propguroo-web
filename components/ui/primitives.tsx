@@ -6,15 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { store, useStore } from "@/lib/store";
 import { IClose, IHeart } from "./Icons";
 
-export const btn = {
-  primary:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-terracotta px-6 h-12 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(194_99_58/0.8)] transition hover:bg-terracotta-dark active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none",
-  outline:
-    "inline-flex items-center justify-center gap-2 rounded-full border border-charcoal/80 px-6 h-12 text-[15px] font-semibold text-charcoal transition hover:bg-charcoal hover:text-limewash active:scale-[0.98]",
-  soft: "inline-flex items-center justify-center gap-2 rounded-xl bg-cement-light px-4 h-11 text-sm font-semibold text-charcoal transition hover:bg-sand active:scale-[0.98]",
-  ghostLight:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-white/15 backdrop-blur px-5 h-11 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25",
-};
+export { btn } from "./btn";
 
 /* ---------- Scroll reveal (fade + rise) ---------- */
 export function Reveal({
@@ -51,6 +43,47 @@ export const rise: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
 };
 
+/* ---------- Band: a full-width section with its own background tone ----------
+ * Pages alternate tones (cream → navy → white → sand …) so scrolling has rhythm.
+ * Padding is tight on purpose: sections should feel full, not spaced out. */
+export type BandTone = "cream" | "white" | "sand" | "navy" | "ink";
+export function Band({
+  tone = "cream",
+  children,
+  className = "",
+  inner = "",
+  id,
+  bleed,
+  ...rest
+}: {
+  tone?: BandTone;
+  children: ReactNode;
+  className?: string;
+  /** classes for the centred container */
+  inner?: string;
+  id?: string;
+  /** no centred container (full-width content) */
+  bleed?: boolean;
+  "aria-labelledby"?: string;
+}) {
+  if (bleed)
+    return (
+      <div id={id} className={`band-${tone} py-10 md:py-14 ${className}`}>
+        {children}
+      </div>
+    );
+  return (
+    <section id={id} className={`band-${tone} py-10 md:py-14 ${className}`} {...rest}>
+      <div className={`mx-auto max-w-[1200px] px-5 md:px-8 ${inner}`}>{children}</div>
+    </section>
+  );
+}
+
+/** Small gold/terracotta label above a heading. On dark bands it turns gold. */
+export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <p className={`mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-terracotta [.band-navy_&]:text-gold [.band-ink_&]:text-gold ${className}`}>{children}</p>;
+}
+
 /* ---------- Section heading ---------- */
 export function SectionHeading({
   eyebrow,
@@ -62,9 +95,9 @@ export function SectionHeading({
   action?: ReactNode;
 }) {
   return (
-    <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <Reveal className="mb-5 flex flex-wrap items-end justify-between gap-4 md:mb-6">
       <div>
-        {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">{eyebrow}</p>}
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         <h2 className="font-serif text-[28px] leading-tight text-charcoal md:text-[34px]">{title}</h2>
       </div>
       {action}

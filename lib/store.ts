@@ -5,6 +5,7 @@
  * - user: set by the demo login (OTP is not sent yet)
  * - saved: project slugs on the wishlist
  * - enquiries: leads this browser submitted, shown in My account
+ * - recent: project slugs this browser opened, newest first (Recently viewed)
  */
 
 import { useSyncExternalStore } from "react";
@@ -35,10 +36,11 @@ interface State {
   user: User | null;
   saved: string[];
   enquiries: Enquiry[];
+  recent: string[];
 }
 
 const KEY = "pg_state_v1";
-const EMPTY: State = { user: null, saved: [], enquiries: [] };
+const EMPTY: State = { user: null, saved: [], enquiries: [], recent: [] };
 let state: State = EMPTY;
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -98,6 +100,13 @@ export const store = {
   },
   toggleSaved(slug: string) {
     set({ saved: state.saved.includes(slug) ? state.saved.filter((s) => s !== slug) : [...state.saved, slug] });
+  },
+  addRecent(slug: string) {
+    if (state.recent[0] === slug) return;
+    set({ recent: [slug, ...state.recent.filter((s) => s !== slug)].slice(0, 12) });
+  },
+  clearRecent() {
+    set({ recent: [] });
   },
   addEnquiry(e: Enquiry) {
     set({ enquiries: [e, ...state.enquiries] });

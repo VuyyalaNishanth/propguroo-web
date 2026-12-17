@@ -6,10 +6,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useLead } from "@/components/leads/LeadProvider";
 import { CardRow } from "@/components/sections/Sections";
-import { PropertyImage, Reveal, SaveButton, btn, useCountdown } from "@/components/ui/primitives";
-import { ICalc, IChevronLeft, IChevronRight, IClose, ICube, IShare, IShield, IWhatsApp } from "@/components/ui/Icons";
+import { Band, PropertyImage, Reveal, SaveButton, SectionHeading, btn, useCountdown } from "@/components/ui/primitives";
+import ShareMenu from "@/components/social/ShareMenu";
+import ViewCount from "@/components/social/ViewCount";
+import ProjectReviews, { RatingSummary, useReviews } from "@/components/social/ProjectReviews";
+import { recordView } from "@/lib/api";
+import { ICalc, IChevronLeft, IChevronRight, IClose, ICube, IShield, IWhatsApp } from "@/components/ui/Icons";
 import { PROJECTS, formatPrice, isHotDeal, leadUnit, priceRange, saving, sqft, unitsLeft, type Project } from "@/lib/data";
-import { useStore } from "@/lib/store";
+import { store, useStore } from "@/lib/store";
 
 export default function ProjectView({ p }: { p: Project }) {
   const [unitSlug, setUnitSlug] = useState(leadUnit(p).slug);
@@ -20,6 +24,11 @@ export default function ProjectView({ p }: { p: Project }) {
   const anyDeal = p.units.some(isHotDeal);
   const [lo, hi] = priceRange(p);
   const similar = PROJECTS.filter((x) => x.slug !== p.slug && x.categories.some((c) => p.categories.includes(c))).slice(0, 3);
+  const reviews = useReviews(p.slug);
+  useEffect(() => {
+    recordView(p.slug);
+    store.addRecent(p.slug);
+  }, [p.slug]);
   const crumbCat = anyDeal ? { href: "/hot-deals", label: "Hot Deals" } : p.categories.includes("new-launch") ? { href: "/new-launch", label: "New Launch" } : { href: `/${p.categories[0]}`, label: "Explore" };
 
   const facts = [
@@ -31,7 +40,8 @@ export default function ProjectView({ p }: { p: Project }) {
   ];
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 pb-28 pt-6 md:px-8 md:pb-20">
+    <>
+    <div className="mx-auto max-w-[1200px] px-5 pb-10 pt-5 md:px-8 md:pb-14">
       <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-charcoal/60">
         <Link href="/" className="hover:text-terracotta">Home</Link> / <Link href={crumbCat.href} className="hover:text-terracotta">{crumbCat.label}</Link> /{" "}
         <Link href={`/search?loc=${p.localitySlug}`} className="hover:text-terracotta">{p.locality}</Link> / <span className="text-charcoal">{p.name}</span>
@@ -78,7 +88,19 @@ export default function ProjectView({ p }: { p: Project }) {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_300px] lg:gap-8">
+      {/* under the photos: rating, views, share */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <RatingSummary data={reviews.data} />
+          <ViewCount slug={p.slug} className="text-sm text-charcoal/60" />
+        </div>
+        <div className="flex items-center gap-2">
+          <SaveButton slug={p.slug} label className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-charcoal shadow-soft ring-1 ring-charcoal/10 transition hover:text-terracotta" />
+          <ShareMenu p={p} />
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_300px] lg:gap-8">
         {/* Left column */}
         <div className="min-w-0">
           <Reveal>
@@ -107,7 +129,7 @@ export default function ProjectView({ p }: { p: Project }) {
           </Reveal>
 
           {/* Price list */}
-          <Reveal className="mt-12">
+          <Reveal className="mt-9">
             <h2 className="mb-4 font-serif text-[26px]">Price list</h2>
             <div className="overflow-x-auto rounded-[var(--radius-card)] bg-white shadow-soft">
               <table className="w-full min-w-[560px] text-left text-sm">
@@ -144,7 +166,7 @@ export default function ProjectView({ p }: { p: Project }) {
             <p className="mt-2 text-xs text-cement">Tap a row to see that unit in the deal box. Prices exclude GST, registration and other charges.</p>
           </Reveal>
 
-          <Reveal className="mt-12">
+          <Reveal className="mt-9">
             <h2 className="mb-4 font-serif text-[26px]">Amenities</h2>
             <ul className="flex flex-wrap gap-2">
               {p.amenities.map((a) => (
@@ -155,7 +177,7 @@ export default function ProjectView({ p }: { p: Project }) {
             </ul>
           </Reveal>
 
-          <Reveal className="mt-12">
+          <Reveal className="mt-9">
             <h2 className="mb-4 font-serif text-[26px]">Location</h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {p.distances.map((d) => (
@@ -167,7 +189,7 @@ export default function ProjectView({ p }: { p: Project }) {
             </div>
           </Reveal>
 
-          <Reveal className="mt-12">
+          <Reveal className="mt-9">
             <h2 className="mb-4 font-serif text-[26px]">Floor plans and documents</h2>
             <DocumentsGate />
           </Reveal>
@@ -179,12 +201,6 @@ export default function ProjectView({ p }: { p: Project }) {
         </aside>
       </div>
 
-      {similar.length > 0 && (
-        <section className="mt-20">
-          <h2 className="mb-6 font-serif text-[28px]">Similar projects</h2>
-          <CardRow projects={similar} />
-        </section>
-      )}
 
       {/* Mobile sticky enquiry bar */}
       <div className="fixed inset-x-0 bottom-[60px] z-30 flex items-center gap-3 border-t border-charcoal/10 bg-white/95 px-5 py-3 backdrop-blur md:hidden">
@@ -199,6 +215,18 @@ export default function ProjectView({ p }: { p: Project }) {
 
       <Lightbox images={p.gallery} index={lightbox} onIndex={setLightbox} name={p.name} />
     </div>
+
+    <Band tone="white" className={similar.length ? "" : "pb-28 md:pb-14"}>
+      <ProjectReviews project={p.slug} name={p.name} state={reviews} />
+    </Band>
+
+    {similar.length > 0 && (
+      <Band tone="navy" className="pb-28 md:pb-14">
+        <SectionHeading eyebrow="Keep comparing" title="Similar projects" />
+        <CardRow projects={similar} />
+      </Band>
+    )}
+    </>
   );
 }
 
@@ -207,22 +235,6 @@ function DealCard({ p, unitSlug, range }: { p: Project; unitSlug: string; range:
   const unit = p.units.find((u) => u.slug === unitSlug)!;
   const s = saving(unit);
   const cd = useCountdown(s ? p.hotDealEndsAt : undefined);
-  const [copied, setCopied] = useState(false);
-
-  const share = async () => {
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: p.name, url });
-      } catch {
-        /* cancelled */
-      }
-    } else {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    }
-  };
 
   return (
     <div className="rounded-[20px] bg-white p-5 shadow-lift">
@@ -276,9 +288,9 @@ function DealCard({ p, unitSlug, range }: { p: Project; unitSlug: string; range:
           <ICalc size={16} /> EMI
         </button>
       </div>
-      <button type="button" onClick={share} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-charcoal/70 hover:text-terracotta">
-        <IShare size={14} /> {copied ? "Link copied" : "Share"}
-      </button>
+      <div className="mt-3">
+        <ShareMenu p={p} variant="link" align="left" />
+      </div>
       <p className="mt-3 text-xs leading-relaxed text-cement">Your number goes only to your PropGuroo advisor and is never sold to other agents.</p>
     </div>
   );
