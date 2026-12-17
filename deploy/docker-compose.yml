@@ -1,0 +1,17 @@
+# Run from the repo root: docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  web:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SITE_URL: https://propguroo.com
+    image: propguroo-web:latest
+    container_name: propguroo-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3200:3000"
+    environment:
+      NEXT_PUBLIC_SITE_URL: https://propguroo.com
+    volumes:
+      - /var/lib/propguroo:/data
+    mem_limit: 1g
