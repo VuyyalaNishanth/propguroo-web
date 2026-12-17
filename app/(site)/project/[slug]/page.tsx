@@ -13,7 +13,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = getProject((await params).slug);
   if (!p) return {};
-  return { title: `${p.name}, ${p.locality}`, description: p.summary, openGraph: { images: p.image.startsWith("/") ? [p.image] : [] } };
+  return { title: `${p.name}, ${p.locality}, Bangalore`, description: p.summary, openGraph: { images: p.image.startsWith("/") ? [p.image] : [] } };
 }
 
 /** 8. Project detail. */

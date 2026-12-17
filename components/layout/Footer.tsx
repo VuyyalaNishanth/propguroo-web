@@ -14,7 +14,7 @@ export default function Footer() {
       <div className="mx-auto grid max-w-[1200px] gap-10 px-5 md:grid-cols-[1.4fr_repeat(3,auto)] md:gap-14 md:px-8">
         <div>
           <Logo tone="light" size="sm" scan={false} />
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-limewash/85">Buyer-first property desk for Karnataka. Bangalore pilot.</p>
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-limewash/85">Buyer-only property advisors in Bangalore. Our fee is paid by the builder.</p>
           <p className="mt-2 text-xs text-limewash/70">RERA agent no. {SITE.reraAgentNo}</p>
         </div>
         {COLS.map((c) => (

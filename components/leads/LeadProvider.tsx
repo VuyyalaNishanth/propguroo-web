@@ -27,7 +27,7 @@ export function useLead() {
 
 const TITLES: Record<LeadKind, string> = {
   "site-visit": "Book a site visit",
-  expert: "Talk to an expert",
+  expert: "Talk to an advisor",
   callback: "Request a callback",
   whatsapp: "Chat on WhatsApp",
   service: "Request this service",
@@ -140,12 +140,12 @@ export function LeadForm({
         <h3 className="font-serif text-2xl">{dup ? "We already have your request" : "Request received"}</h3>
         <p className="mx-auto mt-2 max-w-xs text-[15px] text-charcoal/75">
           {dup
-            ? "Your PropGuroo relationship manager will add this to your existing enquiry."
+            ? "Your PropGuroo advisor will add this to your existing enquiry."
             : kind === "site-visit"
-              ? "Your relationship manager will call to confirm the visit, then send the details on WhatsApp."
+              ? "Your advisor will call to confirm the visit, then send the details on WhatsApp."
               : kind === "commercial-notify"
                 ? "We'll tell you as soon as commercial listings go live."
-                : "Your PropGuroo relationship manager will call you shortly."}
+                : "Your PropGuroo advisor will call you shortly."}
         </p>
         {onDone && (
           <button type="button" onClick={onDone} className={`${btn.primary} mt-7 w-full`}>
@@ -225,7 +225,7 @@ export function LeadForm({
         <label className="mb-4 flex items-start gap-3 text-sm text-charcoal/80">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-terracotta" />
           <span>
-            I agree to the <a className="underline" href="/legal/terms">terms</a> and <a className="underline" href="/legal/privacy">privacy policy</a>, and to be contacted by my PropGuroo relationship manager.
+            I agree to the <a className="underline" href="/legal/terms">terms</a> and <a className="underline" href="/legal/privacy">privacy policy</a>, and to be contacted by my PropGuroo advisor.
           </span>
         </label>
       )}
@@ -239,7 +239,7 @@ export function LeadForm({
       <button type="submit" disabled={status === "sending"} className={`${btn.primary} w-full`}>
         {status === "sending" ? "Sending…" : kind === "site-visit" ? "Confirm site visit" : kind === "commercial-notify" ? "Notify me" : "Request a call"}
       </button>
-      <p className="mt-4 text-center text-xs text-cement">Your number goes only to your PropGuroo relationship manager, never to other agents.</p>
+      <p className="mt-4 text-center text-xs text-cement">Your number goes only to your PropGuroo advisor and is never sold to other agents.</p>
     </form>
   );
 }
@@ -291,7 +291,7 @@ function EmiCalculator({ project, unit }: { project?: string; unit?: string }) {
       <Slider label="Down payment" value={down} set={setDown} min={10} max={60} step={5} fmt={(v) => `${v}%`} />
       <Slider label="Interest rate" value={rate} set={setRate} min={6.5} max={12} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} />
       <Slider label="Tenure" value={years} set={setYears} min={5} max={30} step={1} fmt={(v) => `${v} years`} />
-      <p className="text-xs text-cement">Indicative only. Your actual rate depends on the bank and your profile; ask your RM for a home loan eligibility check.</p>
+      <p className="text-xs text-cement">Indicative only. Your actual rate depends on the bank and your profile; ask your advisor for a home loan eligibility check.</p>
     </div>
   );
 }

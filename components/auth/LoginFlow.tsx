@@ -80,8 +80,8 @@ export default function LoginFlow() {
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/20 to-transparent" />
         <div className="absolute bottom-0 p-12 text-limewash">
-          <p className="max-w-md font-serif text-[40px] leading-tight">Buy smarter. Walk in before you visit.</p>
-          <p className="mt-3 max-w-md text-limewash/80">Save homes, book site visits and open full walkthroughs with one login.</p>
+          <p className="max-w-md font-serif text-[40px] leading-tight">The right home. The right price. Someone on your side.</p>
+          <p className="mt-3 max-w-md text-limewash/80">One login to save homes, book site visits and open full 3D walkthroughs.</p>
         </div>
       </div>
 
@@ -151,7 +151,7 @@ export default function LoginFlow() {
             {step === "profile" && (
               <motion.form key="profile" {...slide} onSubmit={finish} noValidate>
                 <h1 className="font-serif text-[34px] leading-tight">Welcome to PropGuroo</h1>
-                <p className="mb-7 mt-2 text-charcoal/70">A couple of details so your expert knows who to call.</p>
+                <p className="mb-7 mt-2 text-charcoal/70">Just two details, so your advisor knows who to call.</p>
                 <Field label="Your name">
                   <input autoFocus className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
                 </Field>

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import PropertyCard from "@/components/property/PropertyCard";
 import HeroSearch from "@/components/property/HeroSearch";
 import WalkScene from "./WalkScene";
@@ -47,7 +47,7 @@ export function Hero() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "18%"]);
   const fade = useTransform(scrollYProgress, [0, 0.8], [1, reduce ? 1 : 0.2]);
-  const words = ["Buy", "smarter.", "Walk", "in", "before", "you", "visit."];
+  const words = ["The", "right", "home.", "The", "right", "price.", "Someone", "on", "your", "side."];
 
   return (
     <>
@@ -63,19 +63,23 @@ export function Hero() {
 
         <motion.div style={{ opacity: fade }} className="mx-auto my-auto w-full max-w-[1200px] px-5 pb-8 pt-[100px] md:px-8 md:pt-[110px]">
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-sand">
-            Karnataka&apos;s top builders, one trusted desk
+            Bangalore&apos;s buyer-only property advisors
           </motion.p>
-          <h1 className="max-w-[640px] font-serif text-[44px] leading-[1.02] text-limewash md:text-[64px]">
+          <h1 className="max-w-[760px] font-serif text-[44px] leading-[1.02] text-limewash md:text-[64px]">
             {words.map((w, i) => (
-              <span key={i} className="-my-[0.18em] inline-block overflow-hidden py-[0.18em] align-top">
-                <motion.span className="inline-block" initial={reduce ? false : { y: "130%" }} animate={{ y: 0 }} transition={{ delay: 0.08 * i, duration: 0.7, ease: EASE }}>
-                  {w}&nbsp;
-                </motion.span>
-              </span>
+              <Fragment key={i}>
+                <span className="-my-[0.18em] inline-block overflow-hidden py-[0.18em] align-top">
+                  <motion.span className="inline-block" initial={reduce ? false : { y: "130%" }} animate={{ y: 0 }} transition={{ delay: 0.08 * i, duration: 0.7, ease: EASE }}>
+                    {w}&nbsp;
+                  </motion.span>
+                </span>
+                {/* one sentence per line */}
+                {w.endsWith(".") && i < words.length - 1 && <br />}
+              </Fragment>
             ))}
           </h1>
           <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6 }} className="mt-5 max-w-[460px] text-[17px] leading-relaxed text-limewash/85">
-            Verified new launches and ready homes from top builders, with Hot Deals up to 10% below market and a 3D walkthrough of every featured home.
+            We work only for buyers. Compare RERA-registered homes from Bangalore&apos;s leading builders, pick up ready homes 5–10% below market, and walk through selected homes in 3D before you visit.
           </motion.p>
           <div className="mt-10">
             <HeroSearch />
@@ -120,8 +124,8 @@ function CountUp({ to, suffix = "" }: { to: number; suffix?: string }) {
 /** Live counts from the site's own data (builder list + projects), so they stay true as listings grow. */
 export function TrustNumbers() {
   const items = [
-    { value: <CountUp to={BUILDERS.filter((b) => !b.soon).length} />, label: "Builders" },
-    { value: <CountUp to={PROJECTS.length} />, label: "Projects listed" },
+    { value: <CountUp to={BUILDERS.filter((b) => !b.soon).length} />, label: "Leading builders" },
+    { value: <CountUp to={PROJECTS.length} />, label: "Projects to compare" },
     { value: "5–10%", label: "Below market on Hot Deals" },
   ];
   return (
@@ -148,8 +152,8 @@ export function HotDealsStrip({ limit = 3, carousel }: { limit?: number; carouse
   return (
     <section className="mx-auto mt-16 max-w-[1200px] px-5 md:mt-20 md:px-8" aria-labelledby="hd">
       <SectionHeading
-        eyebrow="Hot Deals · ends 31 Jan"
-        title={<span id="hd">Ready homes, below builder price</span>}
+        eyebrow="Hot Deals · limited units"
+        title={<span id="hd">Move-in ready. Priced below market.</span>}
         action={
           <Link href="/hot-deals" className="group inline-flex items-center gap-1 border-b border-terracotta pb-0.5 text-sm font-medium">
             See all Hot Deals <IArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
@@ -195,10 +199,10 @@ const KeyIcon = ({ size = 20 }: { size?: number }) => (
 /** The four steps light up in turn while a line travels from one stage to the next, then the loop restarts. */
 export function HowItWorks() {
   const steps = [
-    { t: "Browse verified homes", d: "Only RERA-registered builder projects. No owner or agent spam.", icon: <ISearch size={20} /> },
-    { t: "Walk in, in 3D", d: "Open the door and walk every room on your phone before you travel.", icon: <ICube size={20} /> },
-    { t: "Visit with your expert", d: "One PropGuroo relationship manager books and joins your site visit.", icon: <IUser size={20} /> },
-    { t: "Book at our price", d: "We negotiate, then handle agreement, loan and registration to keys.", icon: <KeyIcon size={20} /> },
+    { t: "Shortlist with confidence", d: "Every listing is a RERA-registered builder project, with its RERA number shown.", icon: <ISearch size={20} /> },
+    { t: "Walk through first", d: "Explore selected homes room by room in 3D, so you only visit the ones worth your weekend.", icon: <ICube size={20} /> },
+    { t: "Visit with your advisor", d: "We book the site visit and come with you to ask the hard questions.", icon: <IUser size={20} /> },
+    { t: "Book at the negotiated price", d: "We then manage the agreement, home loan and registration until you have the keys.", icon: <KeyIcon size={20} /> },
   ];
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-80px" });
@@ -214,7 +218,7 @@ export function HowItWorks() {
 
   return (
     <section className="mx-auto mt-20 max-w-[1200px] px-5 md:mt-28 md:px-8">
-      <SectionHeading eyebrow="How it works" title="From shortlist to keys, with one expert" />
+      <SectionHeading eyebrow="How it works" title="One advisor, from shortlist to keys" />
       <div ref={ref}>
         <motion.ol variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true }} className="grid gap-8 md:grid-cols-4 md:gap-6">
           {steps.map((s, i) => {
@@ -280,7 +284,7 @@ export function WalkthroughBanner() {
             <h2 className="mt-3 font-serif text-[32px] leading-[1.08] md:text-[42px]">
               Open the door. Walk every room. <span className="italic text-terracotta">From your sofa.</span>
             </h2>
-            <p className="mt-4 max-w-[420px] text-[15.5px] leading-relaxed text-charcoal/70">Walk through any home in 3D on your phone, tablet or laptop, and check which way every room faces.</p>
+            <p className="mt-4 max-w-[420px] text-[15.5px] leading-relaxed text-charcoal/70">See the layout, the light and which way each room faces, on your phone or laptop, before you travel.</p>
             <Link href="/project/cement-park-residences/3-bhk-east/walk" className={`${btn.primary} mt-7`}>
               <IPlay size={16} /> Try a walkthrough
             </Link>
@@ -311,10 +315,10 @@ export function ExpertBanner() {
           <BeachDoodles />
           <div className="relative grid items-end md:grid-cols-[1fr_440px]">
             <div className="max-w-[540px] px-7 pb-8 pt-10 md:px-12 md:py-14">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">Sit back. We handle the rest.</p>
-              <h2 className="mt-3 font-serif text-[30px] leading-tight md:text-[38px]">Talk to a PropGuroo expert</h2>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">Sit back. We&apos;ll handle the rest.</p>
+              <h2 className="mt-3 font-serif text-[30px] leading-tight md:text-[38px]">Talk to a PropGuroo advisor</h2>
               <p className="mt-3 text-[15px] leading-relaxed text-charcoal/75">
-                One relationship manager for your whole purchase. Your number stays with us, never passed to other agents.
+                One advisor for your whole purchase. Your number stays with us and is never sold to other agents.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <button type="button" onClick={() => open({ kind: "callback" })} className={btn.primary}>
@@ -422,7 +426,7 @@ export function WalkPicks() {
         <Reveal className="flex flex-col justify-center rounded-[var(--radius-card)] border border-dashed border-cement p-8">
           <ICube size={28} className="text-mud" />
           <h3 className="mt-4 font-serif text-2xl">More walkthroughs coming</h3>
-          <p className="mt-2 text-sm text-charcoal/70">Every featured project gets a 3D walkthrough with Release 2. Ask your expert which homes have one today.</p>
+          <p className="mt-2 text-sm text-charcoal/70">We&apos;re adding 3D walkthroughs to more homes every month. Ask your advisor which homes have one today.</p>
         </Reveal>
       </div>
     </section>

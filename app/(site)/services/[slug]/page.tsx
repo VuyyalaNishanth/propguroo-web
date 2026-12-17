@@ -14,7 +14,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const key = (await params).slug;
   const s = SERVICES.find((x) => x.slug === key);
-  return s ? { title: s.title, description: s.does } : {};
+  return s ? { title: `${s.title} in Bangalore`, description: s.does } : {};
 }
 
 /** 15. Service detail: what we do, the steps, documents you need, Request this service. */
@@ -53,7 +53,7 @@ export default async function ServicePage({ params }: Props) {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-cement">Standard Karnataka practice; your RM confirms the exact list for your property.</p>
+            <p className="mt-3 text-xs text-cement">Standard Karnataka practice; your advisor confirms the exact list for your property.</p>
           </Reveal>
         </div>
         <aside className="lg:sticky lg:top-[88px] lg:self-start">

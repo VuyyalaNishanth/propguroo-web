@@ -13,7 +13,7 @@ export default function WelcomePage() {
       <HowItWorks />
       <WalkthroughBanner />
       <section className="mx-auto mt-20 max-w-[1200px] px-5 md:mt-28 md:px-8">
-        <SectionHeading eyebrow="New Launch" title="Just launched in Bangalore" />
+        <SectionHeading eyebrow="New Launch" title="New launches in Bangalore" />
         <CardRow projects={projectsIn("new-launch").slice(0, 3)} />
       </section>
       <ServicesGrid />

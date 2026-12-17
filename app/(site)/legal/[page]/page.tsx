@@ -10,13 +10,13 @@ const PAGES: Record<string, { title: string; points: string[] }> = {
   privacy: {
     title: "Privacy policy",
     points: [
-      "We collect your name, mobile number and, if you give it, email, so your PropGuroo relationship manager can help you buy a home.",
-      "Your number is visible only to your assigned relationship manager, the business development manager for that project and the President. It is never shared with other agents or sold to third parties.",
+      "We collect your name, mobile number and, if you give it, email, so your PropGuroo advisor can help you buy a home.",
+      "Your number is visible only to your assigned advisor, the business development manager for that project and the President. It is never shared with other agents or sold to third parties.",
       "Analytics run only after you accept cookies.",
       "You can ask us to delete your data from My account, in line with India's Digital Personal Data Protection Act, 2023.",
     ],
   },
-  terms: { title: "Terms of use", points: ["Listings, prices and availability are provided by builders and can change; your relationship manager confirms them before you pay anything."] },
+  terms: { title: "Terms of use", points: ["Listings, prices and availability are provided by builders and can change; your advisor confirms them before you pay anything."] },
   rera: {
     title: "RERA disclaimer",
     points: [

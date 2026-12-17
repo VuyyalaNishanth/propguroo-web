@@ -25,11 +25,11 @@ function Heading() {
     <>
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Builders</p>
       <h1 className="mt-2 font-serif text-[34px] leading-[1.05] md:mt-3 md:text-[46px] lg:text-[60px]">
-        Top builders,
+        Bangalore&apos;s leading builders,
         <br />
-        one trusted desk
+        compared for you
       </h1>
-      <p className="mt-3 max-w-[400px] text-[15px] leading-relaxed text-charcoal/70 md:mt-4 md:text-[17px]">Only RERA-registered projects from established builders.</p>
+      <p className="mt-3 max-w-[400px] text-[15px] leading-relaxed text-charcoal/70 md:mt-4 md:text-[17px]">Only RERA-registered projects from established builders, with an advisor who works for you, not for them.</p>
       <motion.p
         className="mt-6 hidden items-center gap-2 text-[13px] font-medium text-charcoal/50 md:inline-flex md:mt-10"
         animate={{ y: [0, 5, 0] }}

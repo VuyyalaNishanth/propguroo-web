@@ -17,7 +17,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, unit } = await params;
   const p = getProject(slug);
   const u = p?.units.find((x) => x.slug === unit);
-  return p && u ? { title: `${u.label} at ${p.name}` } : {};
+  return p && u
+    ? { title: `${u.label} at ${p.name}, ${p.locality}`, description: `${u.label} at ${p.name}, ${p.locality}, Bangalore: ${u.sqft.toLocaleString("en-IN")} sq ft. Floor plan, price breakdown and site visit with a PropGuroo advisor.` }
+    : {};
 }
 
 /** 9. Unit detail — one unit type. Charges other than the base price come from the builder's cost sheet. */

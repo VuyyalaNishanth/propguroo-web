@@ -145,7 +145,7 @@ export default function Header() {
             onClick={() => openLead({ kind: "expert" })}
             className="h-10 rounded-full bg-terracotta px-4 text-sm font-semibold text-white transition hover:bg-terracotta-dark active:scale-[0.98] sm:px-5"
           >
-            Talk to an expert
+            Talk to an advisor
           </button>
         </div>
       </div>

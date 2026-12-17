@@ -195,7 +195,7 @@ export function BeachScene() {
   const SUN: Pt = [196, 58];
 
   return (
-    <svg viewBox="0 0 440 290" className="block h-auto w-full" role="img" aria-label="A PropGuroo expert seated in a beach chair on a sunny beach, sipping a coconut, under palm trees">
+    <svg viewBox="0 0 440 290" className="block h-auto w-full" role="img" aria-label="A PropGuroo advisor seated in a beach chair on a sunny beach, sipping a coconut, under palm trees">
       <defs>
         {/* the sea and sand fade into the banner on the left */}
         <linearGradient id="fadeL" x1="0" y1="0" x2="1" y2="0">

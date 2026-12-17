@@ -4,13 +4,16 @@ import ServiceRequestContact from "@/components/account/ContactForm";
 import { Reveal } from "@/components/ui/primitives";
 import { SITE } from "@/lib/data";
 
-export const metadata: Metadata = { title: "About and contact" };
+export const metadata: Metadata = {
+  title: "About PropGuroo Realty: buyer-only property advisors in Bangalore",
+  description: "PropGuroo Realty helps people buy homes in Bangalore. We work only for buyers, list RERA-registered projects only, and our fee is paid by the builder.",
+};
 
 const PILLARS = [
-  { t: "Curated, not crowded", d: "Only verified Karnataka builder projects, with the RERA number on every listing. No owner or agent spam." },
-  { t: "A real price edge", d: "Hot Deals show the builder price, our price and your saving in lakh, on ready homes in completed projects." },
-  { t: "One relationship manager", d: "Your number goes to PropGuroo only, never sold on to other agents." },
-  { t: "Walk the home yourself", d: "Free movement with compass turning, not just a guided video, so you can decide with fewer site visits." },
+  { t: "Curated, not crowded", d: "Only RERA-registered builder projects, each with its RERA number. No duplicate or broker listings." },
+  { t: "A real price edge", d: "On every Hot Deal you see the builder price, our price and your saving in lakh." },
+  { t: "One advisor, start to finish", d: "One person who knows your brief, your budget and your deadlines. Your number is never sold to other agents." },
+  { t: "See it before you go", d: "Walk through selected homes in 3D and check which way each room faces, so you make fewer wasted trips." },
 ];
 
 /** 19. About and contact. */
@@ -20,11 +23,13 @@ export default function AboutPage() {
       <section className="mx-auto grid max-w-[1200px] items-center gap-10 px-5 pt-12 md:grid-cols-2 md:px-8 md:pt-16">
         <Reveal>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">About PropGuroo</p>
-          <h1 className="mt-3 font-serif text-[40px] leading-tight md:text-[54px]">A property desk that works for the buyer</h1>
+          <h1 className="mt-3 font-serif text-[40px] leading-tight md:text-[54px]">We sit on the buyer&apos;s side of the table.</h1>
           <p className="mt-5 text-[17px] leading-relaxed text-charcoal/80">
-            PropGuroo Realty is a Bangalore marketplace for people buying a home, not renting one. We work with Karnataka&apos;s top builders on new launches and on the ready, unsold homes left in completed projects, which we negotiate 5 to 10% below market and call Hot Deals.
+            Buying a home is the biggest cheque most families ever write, and most of the people around the deal work for the seller. PropGuroo Realty works only for the buyer. We help you shortlist, compare, visit, negotiate and complete your purchase of a new or ready home in Bangalore.
           </p>
-          <p className="mt-4 text-[17px] leading-relaxed text-charcoal/80">We&apos;re piloting in Bangalore first.</p>
+          <p className="mt-4 text-[17px] leading-relaxed text-charcoal/80">
+            Our fee is paid by the builder. When a completed project has a few homes left unsold, we negotiate them 5–10% below market and offer them to you as Hot Deals. We&apos;re starting with Bangalore, so we can do one city properly.
+          </p>
         </Reveal>
         <Reveal delay={0.1} className="relative aspect-[4/3] overflow-hidden rounded-[24px]">
           <Image src="/images/living-bright.jpg" alt="" fill sizes="(min-width: 768px) 560px, 100vw" className="object-cover" />
