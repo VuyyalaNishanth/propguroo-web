@@ -37,6 +37,8 @@ interface State {
   saved: string[];
   enquiries: Enquiry[];
   recent: string[];
+  /** city picked in the header location toggle; undefined = Bangalore (the pilot city) */
+  city?: string;
 }
 
 const KEY = "pg_state_v1";
@@ -107,6 +109,9 @@ export const store = {
   },
   clearRecent() {
     set({ recent: [] });
+  },
+  setCity(city: string) {
+    set({ city });
   },
   addEnquiry(e: Enquiry) {
     set({ enquiries: [e, ...state.enquiries] });

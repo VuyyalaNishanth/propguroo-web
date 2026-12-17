@@ -11,6 +11,8 @@ import PlotsAerial from "@/components/property/PlotsAerial";
 import { CATEGORIES } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { useLead } from "@/components/leads/LeadProvider";
+import LocationToggle from "./LocationToggle";
+import HelpMenu from "./HelpMenu";
 
 const EXPLORE = CATEGORIES.filter((c) => !["new-launch", "hot-deals"].includes(c.slug));
 
@@ -66,12 +68,13 @@ export default function Header() {
         clear ? (scrolled ? "bg-charcoal/45 backdrop-blur-md" : "bg-transparent") : scrolled ? "bg-limewash/85 shadow-[0_1px_0_rgb(43_42_40/0.08)] backdrop-blur-md" : "bg-limewash"
       }`}
     >
-      <div className="mx-auto flex h-[68px] max-w-[1200px] items-center gap-8 px-5 md:px-8">
+      <div className="mx-auto flex h-[68px] max-w-[1280px] items-center gap-3 px-4 md:gap-5 md:px-8">
         <Link href="/" aria-label="PropGuroo home" className="flex shrink-0" data-splash-target data-tone={clear ? "light" : "dark"}>
           <Logo size="sm" tone={clear ? "light" : "dark"} />
         </Link>
+        <LocationToggle tone={clear ? "light" : "dark"} />
 
-        <nav className="mx-auto hidden items-center gap-7 lg:flex" aria-label="Main">
+        <nav className="mx-auto hidden items-center gap-5 lg:flex xl:gap-7" aria-label="Main">
           {link("/new-launch", "New Launch")}
           {link("/hot-deals", "Hot Deals")}
           <div className="relative" onMouseEnter={() => setExplore(true)} onMouseLeave={() => setExplore(false)}>
@@ -131,7 +134,8 @@ export default function Header() {
           {link("/services", "Services")}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3 lg:ml-0">
+        <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:ml-0">
+          <HelpMenu tone={clear ? "light" : "dark"} />
           {user ? (
             <Link href="/account" className={`hidden h-10 items-center rounded-full border px-5 text-sm font-medium transition-colors sm:flex ${clear ? "border-white/40 text-limewash hover:border-white" : "border-charcoal/25 hover:border-charcoal"}`}>
               {user.name.split(" ")[0]}
@@ -144,7 +148,7 @@ export default function Header() {
           <button
             type="button"
             onClick={() => openLead({ kind: "expert" })}
-            className="h-10 rounded-full bg-terracotta px-4 text-sm font-semibold text-white transition hover:bg-terracotta-dark active:scale-[0.98] sm:px-5"
+            className="h-10 whitespace-nowrap rounded-full bg-terracotta px-4 text-sm font-semibold text-white transition hover:bg-terracotta-dark active:scale-[0.98] max-sm:hidden sm:px-5"
           >
             Talk to an advisor
           </button>

@@ -1,10 +1,12 @@
-import { isHotDeal, type Project, type UnitKind } from "./data";
+import { cityName, isHotDeal, type Project, type UnitKind } from "./data";
 
 export interface Filters {
   /** "lo-hi" in lakh */
   budget?: string;
   /** unit kinds, or "flat-3" style BHK filters */
   kinds?: string[];
+  /** city slug (location toggle in the header); areas are only matched inside the city */
+  city?: string;
   locs?: string[];
   bhk?: number[];
   /** availability: possession stage, or only new launches / only Hot Deal units */
@@ -17,8 +19,9 @@ export interface Filters {
 
 function inBudget(lakh: number, budget?: string) {
   if (!budget) return true;
-  const [lo, hi] = budget.split("-").map(Number);
-  return lakh >= lo && lakh <= hi;
+  const [lo, hi] = budget.split("-").map((x) => (x ? Number(x) : NaN));
+  // lower bound inclusive, upper bound exclusive, so a ₹1 Cr home is in "₹1–2 Cr" and not also in "Under ₹1 Cr"
+  return (Number.isNaN(lo) || lakh >= lo) && (Number.isNaN(hi) || lakh < hi);
 }
 
 export function matchingUnits(p: Project, f: Filters) {
@@ -45,12 +48,13 @@ function textMatch(p: Project, q?: string) {
   const words = q?.toLowerCase().replace(/bhk/g, " bhk ").split(/[^a-z0-9]+/).filter(Boolean);
   if (!words?.length) return true;
   const units = p.units.map((u) => `${KIND_WORDS[u.kind] ?? u.kind} ${u.bhk ? `${u.bhk} bhk` : ""}`).join(" ");
-  const hay = ` ${[p.name, p.locality, p.builder, p.status, units].join(" ").toLowerCase()} `;
+  const hay = ` ${[p.name, p.locality, cityName(p.city), cityName(p.city) === "Bangalore" ? "bengaluru" : "", p.builder, p.status, units].join(" ").toLowerCase()} `;
   return words.every((w) => hay.includes(w));
 }
 
 export function matches(p: Project, f: Filters) {
   if (!textMatch(p, f.q)) return false;
+  if (f.city && p.city !== f.city) return false;
   if (f.builders?.length && !f.builders.includes(p.builder)) return false;
   if (f.locs?.length && !f.locs.includes(p.localitySlug)) return false;
   if (f.possession === "ready" && p.status !== "Ready to move") return false;

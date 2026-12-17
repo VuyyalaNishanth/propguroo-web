@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BUDGETS } from "./SearchBar";
 import { ICheck, IChevronDown, IClose, ISearch } from "@/components/ui/Icons";
-import { LOCALITIES, PROJECTS } from "@/lib/data";
+import { DEFAULT_CITY, LOCALITIES, PROJECTS } from "@/lib/data";
+import { useStore } from "@/lib/store";
 import { matches, type Filters } from "@/lib/filter";
 
 type Opt = { value: string; label: string };
@@ -62,6 +63,8 @@ export default function HeroSearch() {
   const [budget, setBudget] = useState("");
   const [locs, setLocs] = useState<string[]>([]);
   const [possession, setPossession] = useState("");
+  // the city picked in the header's location toggle
+  const city = useStore((s) => s.city) ?? DEFAULT_CITY;
   const [groupOpen, setGroupOpen] = useState(false);
   const groupRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -111,9 +114,10 @@ export default function HeroSearch() {
       budget: budget || undefined,
       locs: locs.length ? locs : undefined,
       possession: (possession || undefined) as Filters["possession"],
+      city,
     };
     return PROJECTS.filter((p) => matches(p, f)).length;
-  }, [builder, type, size, budget, locs, possession, plot]);
+  }, [builder, type, size, budget, locs, possession, plot, city]);
 
   const reset = () => {
     setBuilder("");
@@ -151,6 +155,7 @@ export default function HeroSearch() {
   const go = (e: React.FormEvent) => {
     e.preventDefault();
     const q = new URLSearchParams();
+    q.set("city", city);
     if (builder) q.set("builder", builder);
     if (type) q.set("type", type);
     if (size && !plot) q.set("size", size);
@@ -228,7 +233,7 @@ export default function HeroSearch() {
                 <div className="md:col-span-2">
                 {chips(
                   "Location",
-                  [{ value: "", label: "Any" }, ...LOCALITIES.map((l) => ({ value: l.slug, label: l.name }))],
+                  [{ value: "", label: "Any" }, ...LOCALITIES.filter((l) => l.city === city).map((l) => ({ value: l.slug, label: l.name }))],
                   (v) => (v ? locs.includes(v) : locs.length === 0),
                   (v) => setLocs(!v ? [] : locs.includes(v) ? locs.filter((x) => x !== v) : [...locs, v]),
                 )}
