@@ -1,10 +1,13 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { ATTR_COOKIE, parseAttribution } from "@/lib/attribution";
+import { SITE } from "@/lib/data";
+import { bad, body, str } from "@/lib/server/auth";
+import { mailLead } from "@/lib/server/leadMail";
+import { saveLead, type Lead } from "@/lib/server/leads";
 
 /**
  * One lead API for every enquiry (architecture doc, "Lead flow").
- * STUB: validates, de-duplicates in memory and acknowledges. Nothing is persisted yet —
- * wire to Payload (Leads collection, status "New") + RM assignment + WhatsApp once the backend exists.
+ * The buyer sees success only after the enquiry is saved; the help desk email follows in the background.
  */
 
 const KINDS = new Set([
@@ -20,38 +23,48 @@ const KINDS = new Set([
   "help",
 ]);
 
-// Demo-only dedupe: one buyer phone = one lead per project (resets on server restart).
-const seen = new Map<string, string>();
-
 export async function POST(req: NextRequest) {
-  let body: Record<string, unknown>;
+  const b = await body(req);
+  if (!b) return bad("Invalid request");
+
+  const opt = (v: unknown, max: number) => str(v, max) || undefined;
+  const kind = str(b.kind, 40);
+  const name = str(b.name, 81).replace(/\s+/g, " ");
+  const phone = str(b.phone, 20);
+  const when = opt(b.when, 40);
+  const city = opt(b.city, 40);
+  const message = opt(b.message, 1001);
+
+  if (!KINDS.has(kind)) return bad("Unknown enquiry type");
+  if (name.length < 2 || name.length > 80) return bad("Please enter your name.");
+  if (!/^[6-9]\d{9}$/.test(phone)) return bad("Please enter a valid 10-digit mobile number.");
+  if (when ? Number.isNaN(Date.parse(when)) : kind === "site-visit") return bad("Please pick a date and time for the visit.");
+  if (city && !/^[a-z-]{2,30}$/.test(city)) return bad("Unknown city");
+  if (message && message.length > 1000) return bad("Message is too long.");
+
+  let lead: Lead;
   try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    lead = await saveLead({
+      kind,
+      name,
+      phone,
+      project: opt(b.project, 100),
+      unit: opt(b.unit, 100),
+      service: opt(b.service, 100),
+      city,
+      when,
+      message,
+      sourcePage: opt(b.sourcePage, 200),
+      attribution: parseAttribution(req.cookies.get(ATTR_COOKIE)?.value),
+    });
+  } catch (e) {
+    console.error("[lead] could not save an enquiry", (e as Error).message);
+    return bad(`We couldn't save your request. Please call us on ${SITE.phoneDisplay}.`, 503);
   }
 
-  const { kind, name, phone, project, unit, service, city, when, message, sourcePage } = body as Record<string, string | undefined>;
+  // Never log the buyer's name or phone number.
+  console.info("[lead] saved", { id: lead.id, kind, repeat: lead.repeat });
+  after(() => mailLead(lead));
 
-  if (!kind || !KINDS.has(kind)) return NextResponse.json({ error: "Unknown enquiry type" }, { status: 400 });
-  if (!name || name.trim().length < 2 || name.length > 80) return NextResponse.json({ error: "Please enter your name." }, { status: 400 });
-  if (!phone || !/^[6-9]\d{9}$/.test(phone)) return NextResponse.json({ error: "Please enter a valid 10-digit mobile number." }, { status: 400 });
-  if (kind === "site-visit" && (!when || Number.isNaN(Date.parse(when)))) return NextResponse.json({ error: "Please pick a date and time for the visit." }, { status: 400 });
-  if (city && !/^[a-z-]{2,30}$/.test(city)) return NextResponse.json({ error: "Unknown city" }, { status: 400 });
-  if (message && message.length > 1000) return NextResponse.json({ error: "Message is too long." }, { status: 400 });
-
-  const attribution = parseAttribution(req.cookies.get(ATTR_COOKIE)?.value);
-  const key = `${phone}:${project ?? service ?? city ?? kind}`;
-  const existing = seen.get(key);
-  if (existing) {
-    // Repeat enquiry: adds a note to the existing lead instead of a new one; first CP code keeps credit.
-    return NextResponse.json({ ok: true, id: existing, duplicate: true });
-  }
-
-  const id = crypto.randomUUID();
-  seen.set(key, id);
-  // Never log the buyer's phone number.
-  console.info("[lead]", { id, kind, project, unit, service, city, when, sourcePage, attribution, status: "New" });
-
-  return NextResponse.json({ ok: true, id, duplicate: false }, { status: 201 });
+  return NextResponse.json({ ok: true, id: lead.id, duplicate: lead.repeat }, { status: lead.repeat ? 200 : 201 });
 }
