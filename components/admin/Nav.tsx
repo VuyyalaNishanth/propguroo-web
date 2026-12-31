@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { logoutAction } from "@/app/admin/actions";
 
-const ADMIN = [["/admin", "Dashboard"], ["/admin/leads", "Leads"], ["/admin/pipeline", "Pipeline"], ["/admin/reports", "Reports"], ["/admin/upload", "Upload"], ["/admin/team", "Team"], ["/admin/exports", "Exports"]];
+const ADMIN = [["/admin", "Dashboard"], ["/admin/leads", "Leads"], ["/admin/pipeline", "Pipeline"], ["/admin/reports", "Reports"], ["/admin/upload", "Upload"], ["/admin/team", "Team"], ["/admin/exports", "Exports"], ["/admin/keys", "API keys"]];
 const BDM = [["/admin/today", "Today"], ["/admin/pipeline", "Pipeline"], ["/admin/leads", "Leads"]];
 
 /** Left on desktop, across the top on tablet, along the bottom on a phone. */
@@ -26,7 +26,7 @@ export default function Nav({ name, role }: { name: string; role: "admin" | "bdm
             <form action={logoutAction}><button className="min-h-11 text-sm underline">Log out</button></form>
           </div>
         </div>
-        <nav aria-label="Staff" className="mt-4 hidden gap-1 sm:flex lg:mt-6 lg:flex-col">
+        <nav aria-label="Staff" className="mt-4 hidden flex-wrap gap-1 sm:flex lg:mt-6 lg:flex-col lg:flex-nowrap">
           {items.map(([href, label]) => (
             <Link key={href} href={href} prefetch={false} aria-current={on(href) ? "page" : undefined} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${on(href) ? "bg-limewash text-navy" : "text-limewash/85 hover:bg-white/10"}`}>{label}</Link>
           ))}

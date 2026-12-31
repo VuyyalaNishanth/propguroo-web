@@ -9,7 +9,8 @@ import { revalidatePath } from "next/cache";
 import { readSheet } from "read-excel-file/node";
 import { SOURCES } from "@/lib/crm";
 import { assignLead, importLeads, recordCall, setForecast, type UploadResult, type UploadRow } from "@/lib/server/crm";
-import { mailReady, sendMail } from "@/lib/server/leadMail";
+import { APPS, removeApp, saveApp } from "@/lib/server/apps";
+import { mailReady, sendMail, sendWith, serverMail, toMail } from "@/lib/server/leadMail";
 import { cleanEmail, issueCode, requireStaff, signIn, signOut } from "@/lib/server/staff";
 import { parseCsv } from "@/lib/server/csv";
 import { addStaff, closeStaff } from "@/lib/server/team";
@@ -179,4 +180,44 @@ export async function closeStaffAction(_: { error?: string }, f: FormData) {
   const error = await closeStaff(me, text(f, "id", 36), text(f, "to", 36));
   revalidatePath("/admin", "layout");
   return error ? { error } : {};
+}
+
+/* ---------- API keys ---------- */
+
+export interface KeyState {
+  error?: string;
+  done?: string;
+}
+
+export async function saveKeyAction(_: KeyState, f: FormData): Promise<KeyState> {
+  const me = await requireStaff("admin");
+  const id = text(f, "app", 20);
+  const given = Object.fromEntries((APPS.find((a) => a.id === id)?.fields ?? []).map((x) => [x.key, text(f, x.key, 2001)]));
+  // Staff log in with emailed codes, so settings that cannot send must never be saved.
+  const test = async (v: Record<string, string>) => {
+    try {
+      await sendWith(toMail(v)!, { to: me.email, subject: "PropGuroo email is working", text: "This is the test email from the API keys page. Login codes and new enquiries will be sent from this address." });
+      return null;
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      console.error("[mail] test failed", code);
+      if (code === "EAUTH") return "The mail server refused this login name and password. Nothing was saved.";
+      if (code === "EENVELOPE" || code === "EMESSAGE") return "The mail server refused the sender address. Nothing was saved.";
+      return "Could not send through this mail server. Check the server name and port. Nothing was saved.";
+    }
+  };
+  const error = await saveApp(me, id, given, id === "email" ? test : undefined);
+  if (error) return { error };
+  revalidatePath("/admin/keys");
+  return { done: id === "email" ? `Saved. A test email was sent to ${me.email}.` : "Saved." };
+}
+
+export async function removeKeyAction(_: KeyState, f: FormData): Promise<KeyState> {
+  const me = await requireStaff("admin");
+  const id = text(f, "app", 20);
+  if (id === "email" && process.env.NODE_ENV === "production" && !(await serverMail())) return { error: "Staff need this email to log in. Use Change to replace it." };
+  const error = await removeApp(me, id);
+  if (error) return { error };
+  revalidatePath("/admin/keys");
+  return { done: "Removed." };
 }

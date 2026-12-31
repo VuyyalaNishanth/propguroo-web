@@ -103,6 +103,13 @@ create table if not exists targets (
   value_lakh numeric(12,2) not null check (value_lakh >= 0),
   primary key (staff_id, month)
 );
+create table if not exists app_keys (
+  app text primary key,
+  data_enc text not null,
+  shown jsonb not null,
+  updated_by uuid not null references staff(id),
+  updated_at timestamptz not null default now()
+);
 `;
 
 async function connect(): Promise<Database> {
@@ -149,7 +156,7 @@ export function db(): Promise<Database> {
   }));
 }
 
-/* ---------- Phone numbers: encrypted, with a separate one-way hash to find duplicates ---------- */
+/* ---------- Phone numbers and app keys: encrypted. A separate one-way hash finds duplicate phone numbers. ---------- */
 
 async function loadKey(): Promise<Buffer> {
   const env = process.env.PHONE_KEY;
