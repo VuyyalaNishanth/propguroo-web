@@ -1,0 +1,182 @@
+"use server";
+
+/** Every action checks the login itself: an action can be called without opening its page. */
+
+import { after } from "next/server";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { readSheet } from "read-excel-file/node";
+import { SOURCES } from "@/lib/crm";
+import { assignLead, importLeads, recordCall, setForecast, type UploadResult, type UploadRow } from "@/lib/server/crm";
+import { mailReady, sendMail } from "@/lib/server/leadMail";
+import { cleanEmail, issueCode, requireStaff, signIn, signOut } from "@/lib/server/staff";
+import { parseCsv } from "@/lib/server/csv";
+import { addStaff, closeStaff } from "@/lib/server/team";
+import { setTarget } from "@/lib/server/reports";
+import { fromIst } from "@/lib/server/time";
+
+const text = (f: FormData, k: string, max = 1000) => {
+  const v = f.get(k);
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+};
+
+/** A price typed in lakh, or null when empty or not sensible. */
+const lakh = (f: FormData, k: string) => {
+  const n = Number(text(f, k, 12).replace(/,/g, ""));
+  return Number.isFinite(n) && n > 0 && n <= 100_000 ? Math.round(n * 100) / 100 : null;
+};
+
+/* ---------- Login ---------- */
+
+export interface LoginState {
+  step: "email" | "code";
+  email: string;
+  error?: string;
+}
+
+// Per internet address: 30 login requests in 10 minutes. The per-email limits live in the database.
+const hits = new Map<string, { n: number; until: number }>();
+async function tooMany() {
+  const now = Date.now();
+  if (hits.size > 5000) for (const [k, v] of hits) if (v.until < now) hits.delete(k);
+  const ip = (await headers()).get("x-forwarded-for")?.split(",").pop()?.trim() || "local";
+  const h = hits.get(ip);
+  if (!h || h.until < now) hits.set(ip, { n: 1, until: now + 600_000 });
+  else if (++h.n > 30) return true;
+  return false;
+}
+
+export async function loginAction(_: LoginState, f: FormData): Promise<LoginState> {
+  const email = cleanEmail(f.get("email"));
+  const step = f.get("step") === "code" ? "code" : "email";
+  if (await tooMany()) return { step, email, error: "Too many tries. Please wait 10 minutes." };
+  if (step === "code") {
+    if (!(await signIn(email, text(f, "code", 6)))) return { step, email, error: "That code is wrong or has expired." };
+    redirect("/admin");
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { step, email, error: "Please enter your work email." };
+  const dev = process.env.NODE_ENV !== "production";
+  if (!dev && !(await mailReady())) return { step, email, error: "Login emails are not set up on this server yet." };
+  const code = await issueCode(email);
+  if (code) {
+    // Sent after the reply, so the response time does not reveal whether the address is staff.
+    after(async () => {
+      if (await mailReady())
+        await sendMail({ to: email, subject: "Your PropGuroo login code", text: `Your PropGuroo staff login code is ${code}.\nIt works for 5 minutes. Do not share it with anyone.` }).catch((e) => console.error("[staff] login email failed", (e as Error).message));
+      else console.info(`[staff] DEVELOPMENT login code: ${code}`);
+    });
+  }
+  return { step: "code", email };
+}
+
+export async function logoutAction() {
+  await signOut();
+  redirect("/admin/login");
+}
+
+/* ---------- Leads ---------- */
+
+export async function callAction(_: { error?: string; saved?: boolean }, f: FormData): Promise<{ error?: string; saved?: boolean }> {
+  const me = await requireStaff();
+  const no = Number(f.get("no"));
+  if (!Number.isSafeInteger(no)) return { error: "Unknown lead." };
+  const date = text(f, "date", 10);
+  const time = text(f, "time", 5);
+  const next = date || time ? fromIst(date, time) : null;
+  if ((date || time) && !next) return { error: "Pick both a date and a time." };
+  const error = await recordCall(me, no, { result: text(f, "result", 20), stage: text(f, "stage", 20), note: text(f, "note"), lostReason: text(f, "lostReason", 200), next, deal: lakh(f, "deal") });
+  if (error) return { error };
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+export async function assignAction(f: FormData) {
+  const me = await requireStaff("admin");
+  const no = Number(f.get("no"));
+  if (Number.isSafeInteger(no)) await assignLead(me, no, text(f, "staff", 36));
+  revalidatePath("/admin", "layout");
+}
+
+export async function forecastAction(_: { error?: string; saved?: boolean }, f: FormData): Promise<{ error?: string; saved?: boolean }> {
+  const me = await requireStaff();
+  const no = Number(f.get("no"));
+  if (!Number.isSafeInteger(no)) return { error: "Unknown lead." };
+  const error = await setForecast(me, no, { forecast: text(f, "forecast", 10), month: text(f, "month", 7), deal: lakh(f, "deal") });
+  if (error) return { error };
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+export async function targetAction(_: { error?: string; saved?: boolean }, f: FormData): Promise<{ error?: string; saved?: boolean }> {
+  const me = await requireStaff("admin");
+  const error = await setTarget(me, { staff: text(f, "staff", 36), month: text(f, "month", 7), bookings: Number(text(f, "bookings", 5) || NaN), value: lakh(f, "value") });
+  if (error) return { error };
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+/* ---------- Upload ---------- */
+
+export interface UploadState {
+  error?: string;
+  result?: UploadResult;
+}
+const CONSENT = "Staff confirmed the buyer agreed to be contacted";
+
+export async function addLeadAction(_: UploadState, f: FormData): Promise<UploadState> {
+  const me = await requireStaff("admin");
+  const source = text(f, "source", 40);
+  if (!(SOURCES as readonly string[]).includes(source)) return { error: "Choose where the lead came from." };
+  if (f.get("consent") !== "yes") return { error: "Confirm that the buyer agreed to be contacted." };
+  const data: UploadRow = { name: text(f, "name", 81), phone: text(f, "phone", 20), project: text(f, "project", 100), source, consent: "yes", note: text(f, "note") };
+  const result = await importLeads(me, [{ row: 1, data }], CONSENT);
+  revalidatePath("/admin", "layout");
+  return result.problems.length ? { error: `${result.problems[0].reason}.` } : { result };
+}
+
+const MAX_ROWS = 2000;
+export async function uploadAction(_: UploadState, f: FormData): Promise<UploadState> {
+  const me = await requireStaff("admin");
+  const file = f.get("file");
+  if (!(file instanceof File) || !file.size) return { error: "Choose an Excel or CSV file." };
+  if (file.size > 3_000_000) return { error: "The file is larger than 3 MB. Please split it." };
+  let table: string[][];
+  try {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    if (/\.xlsx$/i.test(file.name)) table = (await readSheet(bytes)).map((r) => r.map((c) => (c === null ? "" : String(c).trim())));
+    else if (/\.csv$/i.test(file.name)) table = parseCsv(bytes.toString("utf8"));
+    else return { error: "Only .xlsx and .csv files work. In Excel, use Save As to convert an older .xls file." };
+  } catch {
+    return { error: "This file could not be read. Please check it opens in Excel and try again." };
+  }
+  const head = (table[0] ?? []).map((h) => h.toLowerCase().trim());
+  const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
+  const at = { name: col("name", "buyer", "full name"), phone: col("phone", "mobile", "phone number", "mobile number"), project: col("project", "property"), source: col("source"), consent: col("consent"), note: col("note", "notes", "message") };
+  if (at.name < 0 || at.phone < 0 || at.consent < 0) return { error: "The first row needs the headings name, phone and consent." };
+  const rows = table
+    .map((r, i) => ({ row: i + 1, data: Object.fromEntries(Object.entries(at).map(([k, c]) => [k, c < 0 ? "" : (r[c] ?? "").trim()])) as unknown as UploadRow }))
+    .slice(1)
+    .filter((r) => Object.values(r.data).some(Boolean));
+  if (!rows.length) return { error: "The file has headings but no leads." };
+  if (rows.length > MAX_ROWS) return { error: `The file has ${rows.length} leads. The limit is ${MAX_ROWS} at a time.` };
+  const result = await importLeads(me, rows, `Consent column in ${file.name.slice(0, 100)}`);
+  revalidatePath("/admin", "layout");
+  return { result };
+}
+
+/* ---------- Team ---------- */
+
+export async function addStaffAction(_: { error?: string; saved?: boolean }, f: FormData) {
+  const me = await requireStaff("admin");
+  const error = await addStaff(me, { name: text(f, "name", 80), email: cleanEmail(f.get("email")), role: text(f, "role", 10), areas: f.getAll("areas").map(String) });
+  revalidatePath("/admin/team");
+  return error ? { error } : { saved: true };
+}
+
+export async function closeStaffAction(_: { error?: string }, f: FormData) {
+  const me = await requireStaff("admin");
+  const error = await closeStaff(me, text(f, "id", 36), text(f, "to", 36));
+  revalidatePath("/admin", "layout");
+  return error ? { error } : {};
+}

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, Manrope } from "next/font/google";
-import SmoothScroll from "@/components/layout/SmoothScroll";
-import Splash from "@/components/brand/Splash";
+import SiteChrome from "@/components/layout/SiteChrome";
 import { LeadProvider } from "@/components/leads/LeadProvider";
 import "./globals.css";
 
@@ -24,8 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" className={`${fraunces.variable} ${inter.variable} ${brand.variable}`}>
       <body className="min-h-dvh bg-limewash">
-        <SmoothScroll />
-        <Splash />
+        <SiteChrome />
         <LeadProvider>{children}</LeadProvider>
       </body>
     </html>

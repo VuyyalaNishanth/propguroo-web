@@ -1,0 +1,191 @@
+/**
+ * PostgreSQL for leads and staff.
+ *
+ * DATABASE_URL set   → the hosted PostgreSQL server (use this in production).
+ * DATABASE_URL empty → PostgreSQL embedded in this process, stored in <data dir>/pg. The SQL is the same,
+ *                      but only ONE process may use that folder and it has no backups of its own.
+ */
+
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export const DATA_DIR = process.env.PG_DATA_DIR || path.join(process.cwd(), ".data");
+
+export interface Queryable {
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
+}
+export interface Database extends Queryable {
+  /** Everything inside is saved together, or not at all. */
+  tx<T>(fn: (q: Queryable) => Promise<T>): Promise<T>;
+}
+
+const SCHEMA = `
+create table if not exists staff (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null unique,
+  role text not null check (role in ('admin','bdm')),
+  areas jsonb not null default '[]',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists login_codes (
+  email text primary key,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  tries int not null default 0,
+  sent_at timestamptz not null default now(),
+  sent_count int not null default 1,
+  window_at timestamptz not null default now()
+);
+create table if not exists staff_sessions (
+  token_hash text primary key,
+  staff_id uuid not null references staff(id),
+  expires_at timestamptz not null
+);
+create table if not exists leads (
+  no bigint generated always as identity (start with 1001) primary key,
+  name text not null,
+  phone_enc text not null,
+  phone_hash text not null,
+  subject text not null,
+  kind text not null,
+  source text not null,
+  project text,
+  unit text,
+  service text,
+  city text,
+  message text,
+  source_page text,
+  attribution jsonb not null default '{}',
+  consent text not null,
+  stage text not null default 'New',
+  lost_reason text,
+  staff_id uuid references staff(id),
+  visit_at timestamptz,
+  next_at timestamptz,
+  first_call_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (phone_hash, subject)
+);
+create index if not exists leads_staff on leads (staff_id, next_at);
+create index if not exists leads_created on leads (created_at);
+create table if not exists lead_events (
+  id bigint generated always as identity primary key,
+  lead_no bigint not null references leads(no),
+  staff_id uuid references staff(id),
+  type text not null,
+  data jsonb not null default '{}',
+  at timestamptz not null default now()
+);
+create index if not exists lead_events_lead on lead_events (lead_no, at);
+create table if not exists activity_log (
+  id bigint generated always as identity primary key,
+  staff_id uuid references staff(id),
+  action text not null,
+  record text,
+  data jsonb not null default '{}',
+  at timestamptz not null default now()
+);
+create index if not exists activity_action on activity_log (action, at);
+-- sales forecast, deal value (in lakh) and booking time
+alter table leads add column if not exists forecast text check (forecast in ('bucket','commit'));
+alter table leads add column if not exists forecast_month date;
+alter table leads add column if not exists deal_lakh numeric(12,2) check (deal_lakh > 0);
+alter table leads add column if not exists booked_at timestamptz;
+update leads l set booked_at = e.at from (select lead_no, max(at) as at from lead_events where type = 'call' and data->>'to' = 'Booked' group by 1) e
+  where e.lead_no = l.no and l.stage = 'Booked' and l.booked_at is null;
+create table if not exists targets (
+  staff_id uuid not null references staff(id),
+  month date not null,
+  bookings int not null check (bookings >= 0),
+  value_lakh numeric(12,2) not null check (value_lakh >= 0),
+  primary key (staff_id, month)
+);
+`;
+
+async function connect(): Promise<Database> {
+  if (process.env.DATABASE_URL) {
+    const { Pool } = await import("pg");
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+    pool.on("error", (e) => console.error("[db]", e.message));
+    await pool.query(SCHEMA);
+    return {
+      query: async <T>(sql: string, params?: unknown[]) => (await pool.query(sql, params)).rows as T[],
+      async tx(fn) {
+        const c = await pool.connect();
+        try {
+          await c.query("begin");
+          const out = await fn({ query: async <T>(sql: string, params?: unknown[]) => (await c.query(sql, params)).rows as T[] });
+          await c.query("commit");
+          return out;
+        } catch (e) {
+          await c.query("rollback").catch(() => undefined);
+          throw e;
+        } finally {
+          c.release();
+        }
+      },
+    };
+  }
+  const { PGlite } = await import("@electric-sql/pglite");
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const lite = await PGlite.create(path.join(DATA_DIR, "pg"));
+  await lite.exec(SCHEMA);
+  return {
+    query: async <T>(sql: string, params?: unknown[]) => (await lite.query<T>(sql, params)).rows,
+    tx: (fn) => lite.transaction((t) => fn({ query: async <T>(sql: string, params?: unknown[]) => (await t.query<T>(sql, params)).rows })),
+  };
+}
+
+// one connection per process, kept across Next dev hot reloads
+const g = globalThis as unknown as { __pgSql?: Promise<Database>; __pgKey?: Promise<Buffer> };
+
+export function db(): Promise<Database> {
+  return (g.__pgSql ??= connect().catch((e) => {
+    g.__pgSql = undefined; // try again on the next request
+    throw e;
+  }));
+}
+
+/* ---------- Phone numbers: encrypted, with a separate one-way hash to find duplicates ---------- */
+
+async function loadKey(): Promise<Buffer> {
+  const env = process.env.PHONE_KEY;
+  if (env) {
+    if (!/^[0-9a-f]{64}$/i.test(env)) throw new Error("PHONE_KEY must be 64 hex characters");
+    return Buffer.from(env, "hex");
+  }
+  // A hosted database outlives this server's disk, so its key must be kept with the other secrets.
+  if (process.env.DATABASE_URL) throw new Error("Set PHONE_KEY when DATABASE_URL is set");
+  const file = path.join(DATA_DIR, "phone.key");
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  try {
+    await fs.writeFile(file, crypto.randomBytes(32).toString("hex"), { flag: "wx", mode: 0o600 });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+  }
+  return Buffer.from((await fs.readFile(file, "utf8")).trim(), "hex");
+}
+const key = () =>
+  (g.__pgKey ??= loadKey().catch((e) => {
+    g.__pgKey = undefined;
+    throw e;
+  }));
+
+export async function keyedHash(value: string) {
+  return crypto.createHmac("sha256", await key()).update(value).digest("hex");
+}
+export async function encrypt(text: string) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", await key(), iv);
+  const body = Buffer.concat([c.update(text, "utf8"), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), body]).toString("base64");
+}
+export async function decrypt(value: string) {
+  const b = Buffer.from(value, "base64");
+  const d = crypto.createDecipheriv("aes-256-gcm", await key(), b.subarray(0, 12));
+  d.setAuthTag(b.subarray(12, 28));
+  return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+}
