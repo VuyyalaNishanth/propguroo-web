@@ -14,6 +14,7 @@ import { mailReady, sendMail, sendWith, serverMail, toMail } from "@/lib/server/
 import { cleanEmail, issueCode, requireStaff, signIn, signOut } from "@/lib/server/staff";
 import { parseCsv } from "@/lib/server/csv";
 import { addStaff, closeStaff } from "@/lib/server/team";
+import { movePhoto, removePhoto, setLink } from "@/lib/server/media";
 import { setTarget } from "@/lib/server/reports";
 import { fromIst } from "@/lib/server/time";
 
@@ -180,6 +181,24 @@ export async function closeStaffAction(_: { error?: string }, f: FormData) {
   const error = await closeStaff(me, text(f, "id", 36), text(f, "to", 36));
   revalidatePath("/admin", "layout");
   return error ? { error } : {};
+}
+
+/* ---------- Property photos and links ---------- */
+
+export async function photoAction(slug: string, id: string, to: string): Promise<{ error?: string }> {
+  const me = await requireStaff("admin");
+  if (![slug, id, to].every((x) => typeof x === "string") || !/^[0-9a-f-]{36}$/.test(id)) return { error: "Unknown photo." };
+  const error = to === "remove" ? await removePhoto(me, slug, id) : await movePhoto(me, slug, id, to);
+  revalidatePath("/admin/properties", "layout");
+  return error ? { error } : {};
+}
+
+export async function linkAction(_: { error?: string }, f: FormData): Promise<{ error?: string }> {
+  const me = await requireStaff("admin");
+  const error = await setLink(me, text(f, "slug", 100), text(f, "kind", 10), f.get("remove") === "yes" ? "" : text(f, "link", 500));
+  if (error) return { error };
+  revalidatePath("/admin/properties", "layout");
+  return {};
 }
 
 /* ---------- API keys ---------- */

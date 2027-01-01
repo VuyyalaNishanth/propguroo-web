@@ -1,5 +1,6 @@
 "use client";
 
+import { useCover } from "@/components/property/useCover";
 import ViewCount from "@/components/social/ViewCount";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -234,6 +235,7 @@ function WheelCard({
   isFront: boolean;
   onClick: () => void;
 }) {
+  const cover = useCover(p);
   const step = 360 / n;
   const appear = useTransform(revealMV, (r) => Math.min(1, Math.max(0, r * (n + 2) - i)));
   const transform = useTransform(appear, (a) => `rotateY(${i * step}deg) translateZ(${R}px) scale(${0.6 + 0.4 * a})`);
@@ -255,13 +257,13 @@ function WheelCard({
         className="absolute inset-0 overflow-hidden rounded-[var(--radius-card)] bg-white shadow-lift ring-1 ring-black/5"
         style={{ backfaceVisibility: "hidden", opacity: appear, filter }}
       >
-        <PropertyImage src={p.image} alt={p.name} sizes="360px" priority={i < 3} />
+        <PropertyImage src={cover} alt={p.name} sizes="360px" priority={i < 3} />
         <span className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/10 to-transparent" />
         <BannerText p={p} />
       </motion.span>
       <motion.span aria-hidden className="absolute inset-0 overflow-hidden rounded-[var(--radius-card)] bg-sand" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", opacity: appear }}>
         <span className="absolute inset-0 scale-x-[-1] opacity-40 blur-[1px]">
-          <PropertyImage src={p.image} alt="" sizes="200px" />
+          <PropertyImage src={cover} alt="" sizes="200px" />
         </span>
       </motion.span>
     </motion.button>

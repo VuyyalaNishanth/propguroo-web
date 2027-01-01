@@ -5,7 +5,11 @@ import UnitActions from "@/components/project/UnitActions";
 import { PropertyImage } from "@/components/ui/primitives";
 import { ICube } from "@/components/ui/Icons";
 import { PROJECTS, formatPrice, getProject, saving, sqft } from "@/lib/data";
+import { withMedia } from "@/lib/server/media";
 
+// Built per visit, because staff can change the photos at any time.
+export const dynamic = "force-dynamic";
+// Any other address is a real 404.
 export const dynamicParams = false;
 export function generateStaticParams() {
   return PROJECTS.flatMap((p) => p.units.map((u) => ({ slug: p.slug, unit: u.slug })));
@@ -28,6 +32,7 @@ export default async function UnitPage({ params }: Props) {
   const p = getProject(slug);
   const u = p?.units.find((x) => x.slug === unit);
   if (!p || !u) notFound();
+  const { gallery, image } = (await withMedia(p)).p;
   const s = saving(u);
   const rows: [string, string][] = [
     ["Base price", formatPrice(u.priceLakh)],
@@ -44,7 +49,7 @@ export default async function UnitPage({ params }: Props) {
       <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-[20px]">
-            <PropertyImage src={u.rooms?.[0]?.image ?? p.gallery[1] ?? p.image} alt={`${u.label} at ${p.name}`} sizes="(min-width: 1024px) 640px, 100vw" priority />
+            <PropertyImage src={u.rooms?.[0]?.image ?? gallery[1] ?? image} alt={`${u.label} at ${p.name}`} sizes="(min-width: 1024px) 640px, 100vw" priority />
             {u.rooms && (
               <Link href={`/project/${p.slug}/${u.slug}/walk`} className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-charcoal/80 px-4 py-2 text-sm font-medium text-white backdrop-blur">
                 <ICube size={16} /> Walk in 3D

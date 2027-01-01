@@ -4,11 +4,13 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { PropertyImage, SaveButton, useCountdown } from "@/components/ui/primitives";
 import { ICube } from "@/components/ui/Icons";
+import { useCover } from "./useCover";
 import ViewCount from "@/components/social/ViewCount";
 import { formatPrice, hasWalkthrough, isHotDeal, leadUnit, priceRange, saving, type Project } from "@/lib/data";
 
 export default function PropertyCard({ p, priority, showCountdown }: { p: Project; priority?: boolean; showCountdown?: boolean }) {
   const u = leadUnit(p);
+  const cover = useCover(p);
   const deal = isHotDeal(u);
   const save = saving(u);
   const [lo, hi] = priceRange(p);
@@ -21,7 +23,7 @@ export default function PropertyCard({ p, priority, showCountdown }: { p: Projec
       <Link href={`/project/${p.slug}`} className="block focus-visible:outline-offset-[-2px]">
         <div className="relative aspect-[16/9] overflow-hidden">
           <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.05]">
-            <PropertyImage src={p.image} alt={p.name} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" priority={priority} />
+            <PropertyImage src={cover} alt={p.name} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" priority={priority} />
           </div>
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3">
             {save ? (

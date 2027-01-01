@@ -13,9 +13,13 @@ import ProjectReviews, { RatingSummary, useReviews } from "@/components/social/P
 import { recordView } from "@/lib/api";
 import { ICalc, IChevronLeft, IChevronRight, IClose, ICube, IShield, IWhatsApp } from "@/components/ui/Icons";
 import { PROJECTS, formatPrice, isHotDeal, leadUnit, priceRange, saving, sqft, unitsLeft, type Project } from "@/lib/data";
+import { LINKS, type LinkKind, type PropertyMedia } from "@/lib/media";
 import { store, useStore } from "@/lib/store";
 
-export default function ProjectView({ p }: { p: Project }) {
+/** media is null while a property still has only its built-in photos */
+export default function ProjectView({ p, media }: { p: Project; media: PropertyMedia | null }) {
+  const tabs = (Object.keys(LINKS) as LinkKind[]).filter((k) => media?.links[k]);
+  const [tab, setTab] = useState<LinkKind | null>(null);
   const [unitSlug, setUnitSlug] = useState(leadUnit(p).slug);
   const unit = p.units.find((u) => u.slug === unitSlug)!;
   const walkUnit = p.units.find((u) => u.rooms?.length);
@@ -47,6 +51,19 @@ export default function ProjectView({ p }: { p: Project }) {
         <Link href={`/search?loc=${p.localitySlug}`} className="hover:text-terracotta">{p.locality}</Link> / <span className="text-charcoal">{p.name}</span>
       </nav>
 
+      {tabs.length > 0 && (
+        <div role="group" aria-label="Photos and video" className="no-scrollbar -mx-px mb-3 flex gap-2 overflow-x-auto p-px">
+          {[null, ...tabs].map((k) => (
+            <button key={k ?? "photos"} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold transition ${tab === k ? "bg-navy text-limewash" : "bg-white text-charcoal ring-1 ring-charcoal/15 hover:ring-charcoal/40"}`}>
+              {k ? LINKS[k].tab : "Photos"}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab && media?.links[tab] ? (
+        <iframe key={tab} src={media.links[tab]} title={`${p.name}, ${LINKS[tab].tab}`} allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" className="h-[300px] w-full rounded-[20px] bg-charcoal md:h-[440px]" />
+      ) : (
+      <>
       {/* Gallery */}
       <motion.div initial={{ opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="grid h-[300px] gap-2 overflow-hidden rounded-[20px] md:h-[440px] md:grid-cols-[2fr_1fr]">
         <button type="button" onClick={() => setLightbox(0)} className="group relative overflow-hidden" aria-label="Open photo gallery">
@@ -75,6 +92,8 @@ export default function ProjectView({ p }: { p: Project }) {
             <Link href={`/project/${p.slug}/${walkUnit.slug}/walk`} className="inline-flex items-center gap-2 rounded-full bg-charcoal/80 px-4 py-2 text-sm font-medium text-white backdrop-blur transition hover:bg-charcoal">
               <ICube size={16} /> Walk in 3D
             </Link>
+          ) : media ? (
+            <span />
           ) : (
             <span className="inline-flex items-center gap-2 rounded-full bg-charcoal/60 px-4 py-2 text-sm text-white/90 backdrop-blur">
               <ICube size={16} /> 3D walkthrough coming soon
@@ -87,6 +106,8 @@ export default function ProjectView({ p }: { p: Project }) {
           )}
         </div>
       </div>
+      </>
+      )}
 
       {/* under the photos: rating, views, share */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

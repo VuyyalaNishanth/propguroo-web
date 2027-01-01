@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { logoutAction } from "@/app/admin/actions";
 
-const ADMIN = [["/admin", "Dashboard"], ["/admin/leads", "Leads"], ["/admin/pipeline", "Pipeline"], ["/admin/reports", "Reports"], ["/admin/upload", "Upload"], ["/admin/team", "Team"], ["/admin/exports", "Exports"], ["/admin/keys", "API keys"]];
+const ADMIN = [["/admin", "Dashboard"], ["/admin/leads", "Leads"], ["/admin/pipeline", "Pipeline"], ["/admin/reports", "Reports"], ["/admin/properties", "Properties"], ["/admin/upload", "Upload"], ["/admin/team", "Team"], ["/admin/exports", "Exports"], ["/admin/keys", "API keys"]];
 const BDM = [["/admin/today", "Today"], ["/admin/pipeline", "Pipeline"], ["/admin/leads", "Leads"]];
 
 /** Left on desktop, across the top on tablet, along the bottom on a phone. */

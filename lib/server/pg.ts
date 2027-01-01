@@ -110,6 +110,18 @@ create table if not exists app_keys (
   updated_by uuid not null references staff(id),
   updated_at timestamptz not null default now()
 );
+create table if not exists property_media (
+  id uuid primary key default gen_random_uuid(),
+  project text not null,
+  kind text not null check (kind in ('photo','video','video3d','tour')),
+  url text,
+  position int not null default 0,
+  added_by uuid not null references staff(id),
+  created_at timestamptz not null default now(),
+  check ((kind = 'photo') = (url is null))
+);
+create index if not exists property_media_project on property_media (project, position);
+create unique index if not exists property_media_one_link on property_media (project, kind) where kind <> 'photo';
 `;
 
 async function connect(): Promise<Database> {
