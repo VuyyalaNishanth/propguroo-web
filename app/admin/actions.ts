@@ -3,16 +3,19 @@
 /** Every action checks the login itself: an action can be called without opening its page. */
 
 import { after } from "next/server";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { readSheet } from "read-excel-file/node";
 import { SOURCES } from "@/lib/crm";
 import { assignLead, importLeads, recordCall, setForecast, type UploadResult, type UploadRow } from "@/lib/server/crm";
 import { APPS, removeApp, saveApp } from "@/lib/server/apps";
-import { mailReady, sendMail, sendWith, serverMail, toMail } from "@/lib/server/leadMail";
+import { mailReady, sendWith, serverMail, toMail } from "@/lib/server/leadMail";
 import { cleanEmail, issueCode, requireStaff, signIn, signOut } from "@/lib/server/staff";
 import { parseCsv } from "@/lib/server/csv";
+import { closeCompany, saveCompany } from "@/lib/server/builders";
+import { sendCode } from "@/lib/server/codes";
+import { tooMany } from "@/lib/server/limit";
+import { enquiryMail, mailBuilder, ruleDispute, shareLead } from "@/lib/server/registrations";
 import { addStaff, closeStaff } from "@/lib/server/team";
 import { movePhoto, removePhoto, setLink } from "@/lib/server/media";
 import { setTarget } from "@/lib/server/reports";
@@ -37,18 +40,6 @@ export interface LoginState {
   error?: string;
 }
 
-// Per internet address: 30 login requests in 10 minutes. The per-email limits live in the database.
-const hits = new Map<string, { n: number; until: number }>();
-async function tooMany() {
-  const now = Date.now();
-  if (hits.size > 5000) for (const [k, v] of hits) if (v.until < now) hits.delete(k);
-  const ip = (await headers()).get("x-forwarded-for")?.split(",").pop()?.trim() || "local";
-  const h = hits.get(ip);
-  if (!h || h.until < now) hits.set(ip, { n: 1, until: now + 600_000 });
-  else if (++h.n > 30) return true;
-  return false;
-}
-
 export async function loginAction(_: LoginState, f: FormData): Promise<LoginState> {
   const email = cleanEmail(f.get("email"));
   const step = f.get("step") === "code" ? "code" : "email";
@@ -61,14 +52,8 @@ export async function loginAction(_: LoginState, f: FormData): Promise<LoginStat
   const dev = process.env.NODE_ENV !== "production";
   if (!dev && !(await mailReady())) return { step, email, error: "Login emails are not set up on this server yet." };
   const code = await issueCode(email);
-  if (code) {
-    // Sent after the reply, so the response time does not reveal whether the address is staff.
-    after(async () => {
-      if (await mailReady())
-        await sendMail({ to: email, subject: "Your PropGuroo login code", text: `Your PropGuroo staff login code is ${code}.\nIt works for 5 minutes. Do not share it with anyone.` }).catch((e) => console.error("[staff] login email failed", (e as Error).message));
-      else console.info(`[staff] DEVELOPMENT login code: ${code}`);
-    });
-  }
+  // Sent after the reply, so the response time does not reveal whether the address is staff.
+  if (code) after(() => sendCode(email, code, "staff"));
   return { step: "code", email };
 }
 
@@ -239,4 +224,53 @@ export async function removeKeyAction(_: KeyState, f: FormData): Promise<KeyStat
   if (error) return { error };
   revalidatePath("/admin/keys");
   return { done: "Removed." };
+}
+
+/* ---------- Builders ---------- */
+
+export interface FormState {
+  error?: string;
+  saved?: boolean;
+}
+
+export async function companyAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const error = await saveCompany(me, {
+    id: text(f, "id", 36), name: text(f, "name", 120), agreement: text(f, "agreement", 10), hours: Number(text(f, "hours", 5)), days: Number(text(f, "days", 5)), silence: f.get("silence") === "yes",
+    projects: f.getAll("projects").map(String), ownerName: text(f, "ownerName", 80), ownerEmail: cleanEmail(f.get("ownerEmail")),
+  });
+  if (error) return { error };
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+export async function closeCompanyAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const error = await closeCompany(me, text(f, "id", 36));
+  revalidatePath("/admin", "layout");
+  return error ? { error } : { saved: true };
+}
+
+export async function shareAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff();
+  const no = Number(f.get("no"));
+  if (!Number.isSafeInteger(no)) return { error: "Unknown lead." };
+  const r = await shareLead(me, no, f.get("agreed") === "yes");
+  if ("error" in r) return r;
+  after(() => enquiryMail(r.company, no));
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+export async function rulingAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const no = Number(f.get("no"));
+  if (!Number.isSafeInteger(no)) return { error: "Unknown dispute." };
+  const winner = text(f, "winner", 10);
+  const reason = text(f, "reason", 500);
+  const r = await ruleDispute(me, no, winner, reason);
+  if ("error" in r) return r;
+  after(() => mailBuilder(r.company, `Decision on enquiry PG-${no}`, `${winner === "builder" ? "We agree this was already your buyer. The enquiry is closed." : "PropGuroo's record is earlier, so the enquiry stands and the number is open."}\nReason: ${reason}`));
+  revalidatePath("/admin", "layout");
+  return { saved: true };
 }

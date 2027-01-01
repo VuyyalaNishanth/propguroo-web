@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Drawer, Field, btn, inputCls } from "@/components/ui/primitives";
@@ -97,6 +97,19 @@ export function LeadForm({
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
   const [dup, setDup] = useState(false);
+  // Set only when this property's builder uses PropGuroo. The buyer decides whether they get the details.
+  const [builder, setBuilder] = useState<string | null>(null);
+  const [share, setShare] = useState(false);
+  useEffect(() => {
+    let on = true;
+    setBuilder(null);
+    setShare(false);
+    if (projectSlug)
+      fetch(`/api/builder-name?project=${encodeURIComponent(projectSlug)}`).then((r) => r.json()).then((d) => on && setBuilder(d.name ?? null)).catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [projectSlug]);
   const days = useMemo(() => nextDays(10), []);
 
   const p = projectSlug ? getProject(projectSlug) : undefined;
@@ -122,7 +135,7 @@ export function LeadForm({
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, name: name.trim(), phone: digits, project: projectSlug || undefined, unit, service, city, when, message: message || undefined, sourcePage: pathname }),
+        body: JSON.stringify({ kind, name: name.trim(), phone: digits, project: projectSlug || undefined, unit, service, city, when, message: message || undefined, sourcePage: pathname, shareWith: builder && share ? builder : undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
@@ -239,6 +252,13 @@ export function LeadForm({
         </label>
       )}
 
+      {builder && (
+        <label className="mb-4 flex items-start gap-3 text-sm text-charcoal/80">
+          <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="mt-0.5 size-4 accent-terracotta" />
+          <span>Share my name and number with {builder}, the builder of this property. (optional)</span>
+        </label>
+      )}
+
       {error && (
         <p role="alert" className="mb-4 rounded-xl bg-terracotta/10 px-4 py-3 text-sm text-terracotta-dark">
           {error}
@@ -248,7 +268,7 @@ export function LeadForm({
       <button type="submit" disabled={status === "sending"} className={`${btn.primary} w-full`}>
         {status === "sending" ? "Sending…" : kind === "site-visit" ? "Confirm site visit" : kind === "commercial-notify" || kind === "city-notify" ? "Notify me" : "Request a call"}
       </button>
-      <p className="mt-4 text-center text-xs text-cement">Your number goes only to your PropGuroo advisor and is never sold to other agents.</p>
+      <p className="mt-4 text-center text-xs text-cement">{p ? "Your number goes to your PropGuroo advisor, and to the builder only if you agree. It is never sold to other agents." : "Your number goes only to your PropGuroo advisor and is never sold to other agents."}</p>
     </form>
   );
 }

@@ -16,7 +16,7 @@ const FAQ = [
   { q: "How does the 15% off on interiors work?", a: "If you buy your home through PropGuroo, you get a flat 15% off our interior service. Start in the 3D maker or fill the interiors enquiry form.", href: "/services/interiors" },
   { q: "Can you check the documents of a property?", a: "Yes. A property lawyer verifies the title, approvals and agreement, and explains the findings in plain language.", href: "/services/legal-check" },
   { q: "Which cities are you in?", a: "Bangalore for now. Pick another city from the location button at the top and ask us to tell you when we open there." },
-  { q: "Who sees my phone number?", a: "Only your PropGuroo advisor. Your number is never sold to other agents." },
+  { q: "Who sees my phone number?", a: "Your PropGuroo advisor. The builder sees it only if you agree to share it. Your number is never sold to other agents." },
 ];
 
 /** Help and support: help desk contacts, common questions, call back form. Bands alternate with no gaps. */

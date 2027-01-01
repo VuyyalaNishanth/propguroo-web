@@ -312,7 +312,7 @@ function DealCard({ p, unitSlug, range }: { p: Project; unitSlug: string; range:
       <div className="mt-3">
         <ShareMenu p={p} variant="link" align="left" />
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-cement">Your number goes only to your PropGuroo advisor and is never sold to other agents.</p>
+      <p className="mt-3 text-xs leading-relaxed text-cement">Your number goes to your PropGuroo advisor, and to the builder only if you agree. It is never sold to other agents.</p>
     </div>
   );
 }

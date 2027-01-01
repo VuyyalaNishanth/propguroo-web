@@ -1,11 +1,15 @@
-import Nav from "@/components/admin/Nav";
+import Nav, { type NavItems } from "@/components/admin/Nav";
+import { logoutAction } from "@/app/admin/actions";
 import { requireStaff } from "@/lib/server/staff";
+
+const ADMIN: NavItems = [["/admin", "Dashboard"], ["/admin/leads", "Leads"], ["/admin/pipeline", "Pipeline"], ["/admin/reports", "Reports"], ["/admin/properties", "Properties"], ["/admin/builders", "Builders"], ["/admin/upload", "Upload"], ["/admin/team", "Team"], ["/admin/exports", "Exports"], ["/admin/keys", "API keys"]];
+const BDM: NavItems = [["/admin/today", "Today"], ["/admin/pipeline", "Pipeline"], ["/admin/leads", "Leads"]];
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const me = await requireStaff();
   return (
     <div className="min-h-dvh lg:flex">
-      <Nav name={me.name} role={me.role} />
+      <Nav name={me.name} sub={me.role === "admin" ? "Admin" : "BDM CRM"} items={me.role === "admin" ? ADMIN : BDM} logout={logoutAction} />
       <main className="min-w-0 flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pb-10 lg:px-8">{children}</main>
     </div>
   );

@@ -12,6 +12,7 @@ const PAGES: Record<string, { title: string; points: string[] }> = {
     points: [
       "We collect your name, mobile number and, if you give it, email, so your PropGuroo advisor can help you buy a home.",
       "Your number is visible only to your assigned advisor, the business development manager for that project and the President. It is never shared with other agents or sold to third parties.",
+      "If you agree, we also share your name, number and the home you asked about with the builder of that property. We record when you agreed. You can enquire without agreeing.",
       "Analytics run only after you accept cookies.",
       "You can ask us to delete your data from My account, in line with India's Digital Personal Data Protection Act, 2023.",
     ],

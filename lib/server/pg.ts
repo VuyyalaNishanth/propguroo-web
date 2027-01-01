@@ -122,6 +122,60 @@ create table if not exists property_media (
 );
 create index if not exists property_media_project on property_media (project, position);
 create unique index if not exists property_media_one_link on property_media (project, kind) where kind <> 'photo';
+-- builder portal
+create table if not exists builder_companies (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  active boolean not null default true,
+  agreement_date date not null,
+  dispute_hours int not null default 48,
+  credit_days int not null default 90,
+  silence_accepts boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists builder_companies_name on builder_companies (lower(name)) where active;
+create table if not exists builder_users (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references builder_companies(id),
+  name text not null,
+  email text not null unique,
+  role text not null check (role in ('owner','member')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists builder_sessions (
+  token_hash text primary key,
+  user_id uuid not null references builder_users(id),
+  expires_at timestamptz not null
+);
+create table if not exists property_builders (
+  project text primary key,
+  company_id uuid not null references builder_companies(id)
+);
+create table if not exists registrations (
+  lead_no bigint primary key references leads(no),
+  company_id uuid not null references builder_companies(id),
+  status text not null default 'waiting' check (status in ('waiting','accepted','disputed','closed')),
+  consent text not null,
+  sent_at timestamptz not null default now(),
+  seen_at timestamptz,
+  due_at timestamptz not null,
+  decided_at timestamptz,
+  decided_by uuid references builder_users(id),
+  by_silence boolean not null default false,
+  opened_at timestamptz,
+  credit_until timestamptz,
+  disputed_at timestamptz,
+  disputed_by uuid references builder_users(id),
+  proof_date date,
+  proof_note text,
+  proof_file text,
+  ruling text,
+  ruled_by uuid references staff(id),
+  visit_ok_at timestamptz
+);
+create index if not exists registrations_company on registrations (company_id, status, sent_at);
+alter table activity_log add column if not exists builder_user_id uuid references builder_users(id);
 `;
 
 async function connect(): Promise<Database> {

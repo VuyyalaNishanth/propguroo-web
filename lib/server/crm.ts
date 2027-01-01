@@ -4,6 +4,7 @@ import type { Attribution } from "@/lib/attribution";
 import { PROJECTS, getProject } from "@/lib/data";
 import { RESULTS, STAGES, isClosed, leadCode, type Result, type Stage } from "@/lib/crm";
 import { db, decrypt, encrypt, keyedHash, type Queryable } from "./pg";
+import { builderOf, register, renewCredit } from "./registrations";
 import type { Staff } from "./staff";
 import { FIRST_CALL_MINUTES, isoDay, istDay, istMonth, workingTime } from "./time";
 
@@ -19,6 +20,8 @@ export interface LeadInput {
   message?: string;
   sourcePage?: string;
   attribution: Attribution;
+  /** the builder named on the form, when the buyer ticked the box to share with them */
+  shareWith?: string;
 }
 export interface Lead extends LeadInput {
   /** e.g. PG-1001 */
@@ -26,6 +29,8 @@ export interface Lead extends LeadInput {
   createdAt: string;
   /** true when this phone already enquired about the same thing; `id` is the first enquiry's id */
   repeat: boolean;
+  /** company id, when this enquiry was just sent to a builder */
+  sentTo?: string;
 }
 export interface LeadRow {
   no: number;
@@ -103,8 +108,14 @@ async function insertLead(q: Queryable, l: LeadInput, source: string, consent: s
 
 /** An enquiry from the website. Resolves only once it is saved. */
 export async function saveLead(input: LeadInput): Promise<Lead> {
-  const r = await (await db()).tx((q) => insertLead(q, input, "Website", "Website form: terms, privacy policy and a call from PropGuroo"));
-  return { ...input, id: leadCode(r.no), createdAt: new Date(r.createdAt).toISOString(), repeat: r.repeat };
+  const r = await (await db()).tx(async (q) => {
+    const saved = await insertLead(q, input, "Website", "Website form: terms, privacy policy and a call from PropGuroo");
+    // Shared only with the builder the buyer saw on the form.
+    const builder = input.shareWith && input.project ? await builderOf(q, input.project) : null;
+    const sent = builder?.name === input.shareWith && builder && (await register(q, saved.no, builder, `Website form: the buyer ticked "Share my details with ${builder.name}"`));
+    return { ...saved, sentTo: sent ? builder.id : undefined };
+  });
+  return { ...input, sentTo: r.sentTo, id: leadCode(r.no), createdAt: new Date(r.createdAt).toISOString(), repeat: r.repeat };
 }
 
 /* ---------- Reading. A BDM only ever gets their own leads: every query goes through scope(). ---------- */
@@ -220,6 +231,7 @@ export async function recordCall(me: Staff, no: number, c: CallInput): Promise<s
     await q.query("insert into lead_events (lead_no, staff_id, type, data) values ($1,$2,'call',$3::jsonb)", [
       no, me.id, JSON.stringify({ result: c.result, from: old.stage, to: c.stage, note: c.note || undefined, lostReason: c.stage === "Lost" ? c.lostReason : undefined, next: next?.toISOString() }),
     ]);
+    if (c.stage === "Visited") await renewCredit(q, no);
     return null;
   });
 }

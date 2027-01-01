@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import CallForm from "@/components/admin/CallForm";
+import { ShareForm } from "@/components/admin/BuilderForms";
 import ForecastForm from "@/components/admin/ForecastForm";
 import { Pill, Title, about, button, card, input, outline } from "@/components/admin/ui";
 import { KIND, isClosed, leadCode } from "@/lib/crm";
 import { openLead, type LeadEvent } from "@/lib/server/crm";
+import { companyOf, registrationOf } from "@/lib/server/registrations";
 import { requireStaff } from "@/lib/server/staff";
 import { listStaff } from "@/lib/server/team";
 import { formatPrice } from "@/lib/data";
@@ -14,6 +16,7 @@ function line(e: LeadEvent): [string, string] {
   const d = e.data;
   if (e.type === "call") return [`Call: ${d.result}${d.from !== d.to ? `. ${d.from} → ${d.to}` : ""}`, [d.lostReason, d.note, d.next && `Next: ${fmt(d.next)}`].filter(Boolean).join(". ")];
   if (e.type === "forecast") return [d.forecast === "none" ? "Forecast removed" : `Forecast: ${d.forecast === "commit" ? "committed" : "likely to close"}`, d.month ? `${fmtMonth(d.month)}, ${formatPrice(Number(d.deal))}` : ""];
+  if (e.type === "builder") return [d.what ?? "", d.note ?? ""];
   if (e.type === "assigned") return [`Assigned to ${d.to}`, ""];
   const extra = [d.message, d.when && `Preferred visit: ${fmt(d.when)}`, d.campaign && `Campaign: ${d.campaign}`, d.cp && `Partner: ${d.cp}`].filter(Boolean).join(". ");
   return [`${e.type === "repeat" ? "Enquired again" : "Lead received"} from ${d.source}`, extra];
@@ -25,6 +28,7 @@ export default async function LeadPage({ params }: { params: Promise<{ no: strin
   const found = /^\d{1,9}$/.test(no) ? await openLead(me, Number(no)) : null;
   if (!found) notFound();
   const { lead: l, phone, events } = found;
+  const [reg, company] = await Promise.all([registrationOf(l.no), companyOf(l.project)]);
   const staff = me.role === "admin" ? (await listStaff()).filter((s) => s.active) : [];
   const facts = [
     ["Asked about", about(l)], ["Enquiry", KIND[l.kind] ?? l.kind], ["Source", l.source], ["Received", fmt(l.created_at)],
@@ -50,6 +54,14 @@ export default async function LeadPage({ params }: { params: Promise<{ no: strin
               {facts.map(([k, v]) => <div key={k} className="flex justify-between gap-6 py-2"><dt className="shrink-0 text-charcoal/65">{k}</dt><dd className="text-right font-medium [overflow-wrap:anywhere]">{v}</dd></div>)}
             </dl>
           </section>
+          {reg ? (
+            <section className={card}>
+              <h2 className="font-serif text-xl">Builder: {reg.company}</h2>
+              <p className="mt-1 text-sm font-semibold">{{ waiting: "Waiting for an answer", accepted: reg.by_silence ? "Accepted, no answer in time" : "Accepted", disputed: "In dispute, admin decides", closed: "Closed, already the builder's buyer" }[reg.status]}</p>
+              <p className="mt-1 text-sm text-charcoal/70">{reg.status === "waiting" ? `Shared ${fmt(reg.sent_at)}, answer due ${fmt(reg.due_at)}` : reg.status === "accepted" ? `Our credit lasts until ${fmt(reg.credit_until)}` : reg.status === "closed" ? "Offer homes from other builders." : "Keep working with the buyer as usual."}</p>
+              {reg.ruling && <p className="mt-1 text-sm text-charcoal/70">Reason: {reg.ruling}</p>}
+            </section>
+          ) : company && !isClosed(l.stage) && <ShareForm no={l.no} builder={company.name} />}
           {me.role === "admin" && (
             <form action={assignAction} className={`${card} flex flex-wrap items-end gap-3`}>
               <input type="hidden" name="no" value={l.no} />

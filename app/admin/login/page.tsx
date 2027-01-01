@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import StaffLogin from "@/components/admin/StaffLogin";
+import { loginAction } from "@/app/admin/actions";
+import CodeLogin from "@/components/admin/StaffLogin";
 import { Logo } from "@/components/brand/Logo";
 import { currentStaff } from "@/lib/server/staff";
 
@@ -12,7 +13,7 @@ export default async function StaffLoginPage() {
     <main className="grid min-h-dvh place-items-center px-5">
       <div className="w-full max-w-sm">
         <Logo size="sm" scan={false} />
-        <StaffLogin />
+        <CodeLogin title="Staff login" kind="staff" home="/admin/login" action={loginAction} />
       </div>
     </main>
   );

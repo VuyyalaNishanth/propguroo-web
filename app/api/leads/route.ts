@@ -3,6 +3,7 @@ import { ATTR_COOKIE, parseAttribution } from "@/lib/attribution";
 import { SITE } from "@/lib/data";
 import { bad, body, str } from "@/lib/server/auth";
 import { mailLead } from "@/lib/server/leadMail";
+import { enquiryMail } from "@/lib/server/registrations";
 import { saveLead, type Lead } from "@/lib/server/crm";
 
 /**
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
       when,
       message,
       sourcePage: opt(b.sourcePage, 200),
+      shareWith: opt(b.shareWith, 120),
       attribution: parseAttribution(req.cookies.get(ATTR_COOKIE)?.value),
     });
   } catch (e) {
@@ -65,6 +67,7 @@ export async function POST(req: NextRequest) {
   // Never log the buyer's name or phone number.
   console.info("[lead] saved", { id: lead.id, kind, repeat: lead.repeat });
   after(() => mailLead(lead));
+  if (lead.sentTo) after(() => enquiryMail(lead.sentTo!, Number(lead.id.slice(3)), lead.project));
 
   return NextResponse.json({ ok: true, id: lead.id, duplicate: lead.repeat }, { status: lead.repeat ? 200 : 201 });
 }

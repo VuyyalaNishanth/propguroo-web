@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Title, card, td, th } from "@/components/admin/ui";
 import { dashboard } from "@/lib/server/crm";
+import { countDisputes } from "@/lib/server/registrations";
 import { requireStaff } from "@/lib/server/staff";
 
 export default async function Dashboard() {
   await requireStaff("admin");
-  const d = await dashboard();
+  const [d, disputes] = await Promise.all([dashboard(), countDisputes()]);
   const max = Math.max(1, ...d.sources.map((s) => s.n));
   const todo = [
     [d.missed, d.missed === 1 ? "first call missed" : "first calls missed", "missed"],
@@ -23,8 +24,9 @@ export default async function Dashboard() {
       <div className="mt-5 grid items-start gap-5 md:grid-cols-[1.6fr_1fr]">
         <section className={card}>
           <h2 className="font-serif text-xl">Needs you now</h2>
-          {todo.length ? (
+          {todo.length || disputes ? (
             <ul className="mt-2 divide-y divide-cement-light">
+              {disputes > 0 && <li><Link prefetch={false} href="/admin/builders" className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{disputes} {disputes === 1 ? "dispute" : "disputes"} to decide<span aria-hidden>›</span></Link></li>}
               {todo.map(([n, label, view]) => (
                 <li key={view}><Link prefetch={false} href={`/admin/leads?view=${view}`} className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{n} {label}<span aria-hidden>›</span></Link></li>
               ))}

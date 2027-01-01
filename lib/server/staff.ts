@@ -4,7 +4,8 @@ import crypto from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db, keyedHash } from "./pg";
+import { makeCode, useCode } from "./codes";
+import { db } from "./pg";
 
 export interface Staff {
   id: string;
@@ -29,33 +30,12 @@ export async function issueCode(email: string): Promise<string | null> {
     await d.query("insert into staff (name, email, role) values ($1, $2, 'admin') on conflict (email) do nothing", [email.split("@")[0], email]);
   const [staff] = await d.query("select 1 from staff where email = $1 and active", [email]);
   if (!staff) return null;
-  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-  // At most one code every 30 seconds and 8 an hour, decided inside one statement so parallel requests can't slip through.
-  const [row] = await d.query(
-    `insert into login_codes (email, code_hash, expires_at) values ($1, $2, now() + interval '5 minutes')
-     on conflict (email) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0, sent_at = now(),
-       sent_count = case when login_codes.window_at < now() - interval '1 hour' then 1 else login_codes.sent_count + 1 end,
-       window_at = case when login_codes.window_at < now() - interval '1 hour' then now() else login_codes.window_at end
-     where login_codes.sent_at < now() - interval '30 seconds'
-       and (login_codes.sent_count < 8 or login_codes.window_at < now() - interval '1 hour')
-     returning email`,
-    [email, await keyedHash(`${email}:${code}`)]
-  );
-  return row ? code : null;
+  return makeCode(email);
 }
 
 export async function signIn(email: string, code: string): Promise<boolean> {
+  if (!(await useCode(email, code))) return false;
   const d = await db();
-  // Counting the try and reading the code is one step, so 5 tries means 5.
-  const [row] = await d.query<{ code_hash: string }>(
-    "update login_codes set tries = tries + 1 where email = $1 and tries < 5 and expires_at > now() returning code_hash",
-    [email]
-  );
-  const given = Buffer.from(await keyedHash(`${email}:${code}`));
-  if (!row || !crypto.timingSafeEqual(Buffer.from(row.code_hash), given)) return false;
-  // The code works once: only the request that expires it may start a session.
-  const [used] = await d.query("update login_codes set expires_at = now() where email = $1 and code_hash = $2 and expires_at > now() returning email", [email, row.code_hash]);
-  if (!used) return false;
   const token = crypto.randomBytes(32).toString("base64url");
   const [s] = await d.query<{ staff_id: string }>(
     `insert into staff_sessions (token_hash, staff_id, expires_at)
