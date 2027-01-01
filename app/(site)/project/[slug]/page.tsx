@@ -2,16 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import ProjectView from "@/components/project/ProjectView";
-import { PROJECTS, getProject, priceRange } from "@/lib/data";
+import { getProject, priceRange } from "@/lib/data";
 import { withMedia } from "@/lib/server/media";
 
 // Built per visit, because staff can change the photos at any time.
 export const dynamic = "force-dynamic";
-// Any other address is a real 404.
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return PROJECTS.map((p) => ({ slug: p.slug }));
-}
+// Any other address is stopped in middleware.ts with a real 404.
 const load = cache(async (slug: string) => {
   const p = getProject(slug);
   return p ? withMedia(p) : null;

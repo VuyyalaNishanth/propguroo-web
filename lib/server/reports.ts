@@ -1,6 +1,6 @@
 /** Report numbers. Admin only, except a BDM's own month: callers check the role. */
 
-import { getProject } from "@/lib/data";
+import { knownProject } from "@/lib/data";
 import { RESULTS } from "@/lib/crm";
 import { db } from "./pg";
 import type { Staff } from "./staff";
@@ -30,7 +30,7 @@ export const PIES: Record<Pie, { title: string; unit: string }> = {
 
 const NONE = "none";
 const OTHER = "other";
-const propertyName = (slug: string | null) => (slug ? (getProject(slug)?.name ?? slug) : "No property yet");
+const propertyName = (slug: string | null) => (slug ? (knownProject(slug)?.name ?? slug) : "No property yet");
 
 interface Count {
   key: string;
@@ -85,7 +85,7 @@ export async function masterReport(r: Range) {
   const properties = new Map<string, { property: string; builder: string; leads: number; connected: number; converted: number }>();
   for (const l of leads) {
     const key = l.project ?? "";
-    const p = properties.get(key) ?? { property: propertyName(l.project), builder: (l.project && getProject(l.project)?.builder) || "", leads: 0, connected: 0, converted: 0 };
+    const p = properties.get(key) ?? { property: propertyName(l.project), builder: (l.project && knownProject(l.project)?.builder) || "", leads: 0, connected: 0, converted: 0 };
     p.leads += l.n;
     p.connected += l.connected;
     p.converted += l.converted;
@@ -96,7 +96,7 @@ export async function masterReport(r: Range) {
       calls: callPie,
       bdms: toPie(leads.map((l) => ({ key: l.bdm_id ?? NONE, label: l.bdm ?? "No BDM", project: l.project, n: l.n }))),
       builders: toPie(leads.map((l) => {
-        const b = l.project ? getProject(l.project)?.builder : undefined;
+        const b = l.project ? knownProject(l.project)?.builder : undefined;
         return { key: b ?? NONE, label: b ?? "No property yet", project: l.project, n: l.n };
       })),
     } satisfies Record<Pie, ReturnType<typeof toPie>>,

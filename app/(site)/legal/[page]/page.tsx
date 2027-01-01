@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LEGAL_PAGES } from "@/lib/legal";
 import { SITE } from "@/lib/data";
 
 /**
@@ -31,7 +32,7 @@ const PAGES: Record<string, { title: string; points: string[] }> = {
 
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return Object.keys(PAGES).map((page) => ({ page }));
+  return LEGAL_PAGES.map((page) => ({ page }));
 }
 type Props = { params: Promise<{ page: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

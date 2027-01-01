@@ -2,7 +2,7 @@ import { PROJECTS } from "@/lib/data";
 import { db } from "./pg";
 import type { Staff } from "./staff";
 
-export const AREAS = [...new Set(PROJECTS.map((p) => p.locality))].sort();
+export const areas = () => [...new Set(PROJECTS.map((p) => p.locality))].sort();
 
 export async function listStaff() {
   return (await db()).query<Staff & { active: boolean; open: number }>(
@@ -15,16 +15,16 @@ export async function addStaff(me: Staff, s: { name: string; email: string; role
   if (s.name.length < 2) return "Enter a name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email)) return "Enter a valid work email.";
   if (s.role !== "admin" && s.role !== "bdm") return "Choose a role.";
-  const areas = s.role === "bdm" ? s.areas.filter((a) => AREAS.includes(a)) : [];
+  const own = s.role === "bdm" ? s.areas.filter((a) => areas().includes(a)) : [];
   return (await db()).tx(async (q) => {
     // An existing email is updated, so an account can be reopened or its areas changed.
     if (s.email === me.email) return "You cannot change your own account here.";
     const [row] = await q.query<{ id: string }>(
       `insert into staff (name, email, role, areas) values ($1,$2,$3,$4::jsonb)
        on conflict (email) do update set name = excluded.name, role = excluded.role, areas = excluded.areas, active = true returning id`,
-      [s.name, s.email, s.role, JSON.stringify(areas)]
+      [s.name, s.email, s.role, JSON.stringify(own)]
     );
-    await q.query("insert into activity_log (staff_id, action, record, data) values ($1,'account saved',$2,$3::jsonb)", [me.id, row.id, JSON.stringify({ role: s.role, areas })]);
+    await q.query("insert into activity_log (staff_id, action, record, data) values ($1,'account saved',$2,$3::jsonb)", [me.id, row.id, JSON.stringify({ role: s.role, areas: own })]);
     return null;
   });
 }

@@ -1,6 +1,6 @@
 import { CloseCompany, CompanyForm, RulingForm } from "@/components/admin/BuilderForms";
 import { LeadLink, Title, card } from "@/components/admin/ui";
-import { PROJECTS, getProject } from "@/lib/data";
+import { PROJECTS, knownProject } from "@/lib/data";
 import { listCompanies } from "@/lib/server/builders";
 import { listDisputes } from "@/lib/server/registrations";
 import { requireStaff } from "@/lib/server/staff";
@@ -21,7 +21,7 @@ export default async function Builders() {
           <ul className="grid items-start gap-5 xl:grid-cols-2">
             {disputes.map((d) => (
               <li key={d.no} className={card}>
-                <p className="font-semibold"><LeadLink no={d.no}>{d.buyer}</LeadLink>, {d.project && getProject(d.project)?.name}</p>
+                <p className="font-semibold"><LeadLink no={d.no}>{d.buyer}</LeadLink>, {d.project && knownProject(d.project)?.name}</p>
                 <p className="text-sm text-charcoal/70">{d.company} says this was already their buyer. Raised {fmt(d.disputed_at)} by {d.disputed_by}.</p>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                   <div className="rounded-xl bg-limewash p-3"><dt className="text-charcoal/65">Our enquiry</dt><dd className="font-semibold">{fmt(d.enquired_at)}</dd></div>
@@ -43,7 +43,7 @@ export default async function Builders() {
               <p className="text-sm text-charcoal/70">{c.active ? `Agreement signed ${fmtDay(c.agreement_date)}. ${c.waiting} ${c.waiting === 1 ? "enquiry" : "enquiries"} waiting for an answer.` : "Login closed"}</p>
               {c.active && (
                 <>
-                  <p className="mt-2 text-sm">{c.projects.map((s) => getProject(s)?.name).join(", ") || "No properties yet"}</p>
+                  <p className="mt-2 text-sm">{c.projects.map((s) => knownProject(s)?.name).join(", ") || "No properties yet"}</p>
                   <ul className="mt-2 text-sm text-charcoal/70">{c.users.map((u) => <li key={u.id} className="[overflow-wrap:anywhere]">{u.name}, {u.role}, {u.email}</li>)}</ul>
                   <details className="mt-3"><summary className="cursor-pointer py-2 text-sm underline">Change terms or properties</summary><div className="mt-3"><CompanyForm key={JSON.stringify(c)} today={today} projects={projects(c.id)} company={{ id: c.id, name: c.name, agreement: c.agreement_date, hours: c.dispute_hours, days: c.credit_days, silence: c.silence_accepts, projects: c.projects }} /></div></details>
                   <CloseCompany id={c.id} />

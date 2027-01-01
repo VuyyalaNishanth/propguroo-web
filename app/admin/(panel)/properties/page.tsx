@@ -2,17 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { PropertyImage } from "@/components/ui/primitives";
 import { Title } from "@/components/admin/ui";
-import { PROJECTS } from "@/lib/data";
+import { PROJECTS, knownProject } from "@/lib/data";
 import { LINKS, type LinkKind } from "@/lib/media";
+import { downListings } from "@/lib/server/listings";
 import { listMedia } from "@/lib/server/media";
 import { requireStaff } from "@/lib/server/staff";
 
 export default async function Properties() {
   await requireStaff("admin");
-  const of = await listMedia();
+  const [of, down] = await Promise.all([listMedia(), downListings()]);
   return (
     <>
-      <Title sub="Choose a property to add its photos, video and 360 tour">Properties</Title>
+      <Title sub="Choose a property to change its photos and video, or to take it off the website">Properties</Title>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {PROJECTS.map((p) => {
           const m = of(p.slug);
@@ -33,6 +34,14 @@ export default async function Properties() {
           );
         })}
       </ul>
+      {down.size > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-3 font-serif text-xl">Taken off the website</h2>
+          <ul className="space-y-3">
+            {[...down].map(([slug, reason]) => <li key={slug}><Link href={`/admin/properties/${slug}`} prefetch={false} className="block rounded-2xl bg-white p-4 hover:ring-1 hover:ring-charcoal/30"><b className="block">{knownProject(slug)?.name ?? slug}</b><span className="text-sm text-charcoal/70 [overflow-wrap:anywhere]">{reason}</span></Link></li>)}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

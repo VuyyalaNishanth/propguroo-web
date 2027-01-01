@@ -17,7 +17,7 @@ import { LINKS, type LinkKind, type PropertyMedia } from "@/lib/media";
 import { store, useStore } from "@/lib/store";
 
 /** media is null while a property still has only its built-in photos */
-export default function ProjectView({ p, media }: { p: Project; media: PropertyMedia | null }) {
+export default function ProjectView({ p, media, preview }: { p: Project; media: PropertyMedia | null; /** shown to a builder or staff before it is live: nothing is counted */ preview?: boolean }) {
   const tabs = (Object.keys(LINKS) as LinkKind[]).filter((k) => media?.links[k]);
   const [tab, setTab] = useState<LinkKind | null>(null);
   const [unitSlug, setUnitSlug] = useState(leadUnit(p).slug);
@@ -30,9 +30,10 @@ export default function ProjectView({ p, media }: { p: Project; media: PropertyM
   const similar = PROJECTS.filter((x) => x.slug !== p.slug && x.categories.some((c) => p.categories.includes(c))).slice(0, 3);
   const reviews = useReviews(p.slug);
   useEffect(() => {
+    if (preview) return;
     recordView(p.slug);
     store.addRecent(p.slug);
-  }, [p.slug]);
+  }, [p.slug, preview]);
   const crumbCat = anyDeal ? { href: "/hot-deals", label: "Hot Deals" } : p.categories.includes("new-launch") ? { href: "/new-launch", label: "New Launch" } : { href: `/${p.categories[0]}`, label: "Explore" };
 
   const facts = [
@@ -131,6 +132,7 @@ export default function ProjectView({ p, media }: { p: Project; media: PropertyM
               <span className="inline-flex items-center gap-1 rounded-full bg-cement-light px-3 py-1 text-xs font-medium">
                 <IShield size={13} /> RERA verified
               </span>
+              {p.verifiedAt && <span className="rounded-full bg-sage-soft px-3 py-1 text-xs font-medium text-[#46593b]">Checked by PropGuroo on {new Date(p.verifiedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}</span>}
               {p.approval && <span className="rounded-full bg-cement-light px-3 py-1 text-xs font-medium">{p.approval}</span>}
             </div>
             <h1 className="mt-4 font-serif text-[36px] leading-tight md:text-[44px]">{p.name}</h1>
@@ -177,7 +179,7 @@ export default function ProjectView({ p, media }: { p: Project; media: PropertyM
                         <td className="px-4 py-3.5 tabular">{sqft(u.sqft)}</td>
                         <td className="px-4 py-3.5 tabular">{s ? <s className="text-cement">{formatPrice(u.builderPriceLakh!)}</s> : formatPrice(u.priceLakh)}</td>
                         <td className="px-4 py-3.5 font-semibold tabular">{formatPrice(u.priceLakh)}</td>
-                        <td className="px-4 py-3.5 tabular">{anyDeal ? (s ? <span className="font-semibold text-sage">{formatPrice(s.lakh, { trim: true })}</span> : "—") : u.unitsLeft}</td>
+                        <td className="px-4 py-3.5 tabular">{anyDeal ? (s ? <span className="font-semibold text-sage">{formatPrice(s.lakh, { trim: true })}</span> : "—") : u.unitsLeft || "Sold out"}</td>
                       </tr>
                     );
                   })}
@@ -198,7 +200,7 @@ export default function ProjectView({ p, media }: { p: Project; media: PropertyM
             </ul>
           </Reveal>
 
-          <Reveal className="mt-9">
+          {p.distances.length > 0 && <Reveal className="mt-9">
             <h2 className="mb-4 font-serif text-[26px]">Location</h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {p.distances.map((d) => (
@@ -208,7 +210,7 @@ export default function ProjectView({ p, media }: { p: Project; media: PropertyM
                 </div>
               ))}
             </div>
-          </Reveal>
+          </Reveal>}
 
           <Reveal className="mt-9">
             <h2 className="mb-4 font-serif text-[26px]">Floor plans and documents</h2>

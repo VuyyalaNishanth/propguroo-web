@@ -111,7 +111,7 @@ export async function saveLead(input: LeadInput): Promise<Lead> {
   const r = await (await db()).tx(async (q) => {
     const saved = await insertLead(q, input, "Website", "Website form: terms, privacy policy and a call from PropGuroo");
     // Shared only with the builder the buyer saw on the form.
-    const builder = input.shareWith && input.project ? await builderOf(q, input.project) : null;
+    const builder = input.shareWith && input.project && getProject(input.project) ? await builderOf(q, input.project) : null;
     const sent = builder?.name === input.shareWith && builder && (await register(q, saved.no, builder, `Website form: the buyer ticked "Share my details with ${builder.name}"`));
     return { ...saved, sentTo: sent ? builder.id : undefined };
   });

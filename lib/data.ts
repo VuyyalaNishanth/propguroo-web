@@ -55,6 +55,8 @@ export interface UnitType {
   priceLakh: number;
   unitsLeft: number;
   rooms?: Room[];
+  /** address of the floor plan picture */
+  plan?: string;
 }
 
 export interface Project {
@@ -79,6 +81,8 @@ export interface Project {
   hotDealEndsAt?: string;
   approval?: string;
   summary: string;
+  /** set when PropGuroo approved the builder's listing */
+  verifiedAt?: string;
 }
 
 const RERA = "PRM/KA/RERA/[NUMBER]";
@@ -98,7 +102,7 @@ const CEMENT_PARK_ROOMS: Room[] = [
   { id: "balcony", label: "Balcony", image: "/images/balcony-pool.jpg", bearing: 90, plan: { x: 88, y: 30 }, size: "12 × 5 ft" },
 ];
 
-export const PROJECTS: Project[] = [
+const SAMPLES: Project[] = [
   {
     slug: "cement-park-residences",
     name: "Cement Park Residences",
@@ -289,6 +293,39 @@ export const PROJECTS: Project[] = [
 ];
 
 /**
+ * Every property on the site: the samples above plus the builders' approved listings from the database.
+ * The array is filled in place and shared through globalThis, because Next loads this file several times in one
+ * process (pages, components, middleware). On the server lib/server/listings.ts fills it; in the browser
+ * components/layout/LiveListings.tsx does, before anything else renders. So read it while rendering, never once
+ * when a file loads.
+ */
+export interface Live {
+  list: Project[];
+  /** built-in or approved properties that admin took down */
+  down: string[];
+}
+const g = globalThis as unknown as { __pgProjects?: Project[]; __pgLive?: Live; __pgKnown?: Map<string, Known> };
+export const PROJECTS: Project[] = (g.__pgProjects ??= []);
+function arrange() {
+  const { list, down } = g.__pgLive ?? { list: [], down: [] };
+  const own = new Map(list.map((p) => [p.slug, p]));
+  PROJECTS.splice(0, PROJECTS.length, ...list.filter((p) => !sample(p.slug)), ...SAMPLES.filter((p) => !down.includes(p.slug)).map((p) => own.get(p.slug) ?? p));
+}
+export const sample = (slug: string) => SAMPLES.find((p) => p.slug === slug);
+export function showListings(live: Live) {
+  if (g.__pgLive === live) return;
+  g.__pgLive = live;
+  arrange();
+}
+export const liveListings = (): Live => g.__pgLive ?? { list: [], down: [] };
+arrange();
+
+/** Server only: names for the staff and builder screens, which also show drafts and properties that were taken down. */
+export type Known = Pick<Project, "name" | "locality" | "builder" | "units">;
+export const rememberListings = (all: Map<string, Known>) => void (g.__pgKnown = all);
+export const knownProject = (slug: string): Known | undefined => getProject(slug) ?? g.__pgKnown?.get(slug) ?? sample(slug);
+
+/**
  * Cities for the location toggle in the header. Bangalore is the pilot; the rest are listed
  * as "coming soon" so buyers can ask to be told when we open there.
  */
@@ -454,11 +491,13 @@ export function isHotDeal(u: UnitType) {
   return !!u.builderPriceLakh && u.builderPriceLakh > u.priceLakh;
 }
 
-/** The unit a card or deal box leads with: the biggest saving if any Hot Deal, else the cheapest. */
+/** The unit a card or deal box leads with: the biggest saving if any Hot Deal, else the cheapest. Sold-out units come last. */
 export function leadUnit(p: Project): UnitType {
-  const deals = p.units.filter(isHotDeal);
+  const open = p.units.filter((u) => u.unitsLeft > 0);
+  const units = open.length ? open : p.units;
+  const deals = units.filter(isHotDeal);
   if (deals.length) return [...deals].sort((a, b) => b.builderPriceLakh! - b.priceLakh - (a.builderPriceLakh! - a.priceLakh))[0];
-  return [...p.units].sort((a, b) => a.priceLakh - b.priceLakh)[0];
+  return [...units].sort((a, b) => a.priceLakh - b.priceLakh)[0];
 }
 
 export function priceRange(p: Project) {

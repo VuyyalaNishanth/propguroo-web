@@ -68,7 +68,7 @@ export default function PropertyCard({ p, priority, showCountdown }: { p: Projec
             )}
             {deal && (
               <span className="shrink-0 text-xs font-semibold text-terracotta">
-                {u.unitsLeft} {u.unitsLeft === 1 ? "unit" : "units"} left
+                {u.unitsLeft ? `${u.unitsLeft} ${u.unitsLeft === 1 ? "unit" : "units"} left` : "Sold out"}
               </span>
             )}
           </div>

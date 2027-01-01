@@ -5,19 +5,19 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { readSheet } from "read-excel-file/node";
 import { SOURCES } from "@/lib/crm";
 import { assignLead, importLeads, recordCall, setForecast, type UploadResult, type UploadRow } from "@/lib/server/crm";
 import { APPS, removeApp, saveApp } from "@/lib/server/apps";
 import { mailReady, sendWith, serverMail, toMail } from "@/lib/server/leadMail";
 import { cleanEmail, issueCode, requireStaff, signIn, signOut } from "@/lib/server/staff";
-import { parseCsv } from "@/lib/server/csv";
+import { readTable } from "@/lib/server/sheet";
 import { closeCompany, saveCompany } from "@/lib/server/builders";
 import { sendCode } from "@/lib/server/codes";
 import { tooMany } from "@/lib/server/limit";
 import { enquiryMail, mailBuilder, ruleDispute, shareLead } from "@/lib/server/registrations";
 import { addStaff, closeStaff } from "@/lib/server/team";
 import { movePhoto, removePhoto, setLink } from "@/lib/server/media";
+import { approveListing, putBack, returnListing, setCheck, takeDown } from "@/lib/server/listings";
 import { setTarget } from "@/lib/server/reports";
 import { fromIst } from "@/lib/server/time";
 
@@ -126,17 +126,8 @@ const MAX_ROWS = 2000;
 export async function uploadAction(_: UploadState, f: FormData): Promise<UploadState> {
   const me = await requireStaff("admin");
   const file = f.get("file");
-  if (!(file instanceof File) || !file.size) return { error: "Choose an Excel or CSV file." };
-  if (file.size > 3_000_000) return { error: "The file is larger than 3 MB. Please split it." };
-  let table: string[][];
-  try {
-    const bytes = Buffer.from(await file.arrayBuffer());
-    if (/\.xlsx$/i.test(file.name)) table = (await readSheet(bytes)).map((r) => r.map((c) => (c === null ? "" : String(c).trim())));
-    else if (/\.csv$/i.test(file.name)) table = parseCsv(bytes.toString("utf8"));
-    else return { error: "Only .xlsx and .csv files work. In Excel, use Save As to convert an older .xls file." };
-  } catch {
-    return { error: "This file could not be read. Please check it opens in Excel and try again." };
-  }
+  const table = await readTable(file);
+  if (!(file instanceof File) || "error" in table) return { error: "error" in table ? table.error : "Choose an Excel or CSV file." };
   const head = (table[0] ?? []).map((h) => h.toLowerCase().trim());
   const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
   const at = { name: col("name", "buyer", "full name"), phone: col("phone", "mobile", "phone number", "mobile number"), project: col("project", "property"), source: col("source"), consent: col("consent"), note: col("note", "notes", "message") };
@@ -272,5 +263,47 @@ export async function rulingAction(_: FormState, f: FormData): Promise<FormState
   if ("error" in r) return r;
   after(() => mailBuilder(r.company, `Decision on enquiry PG-${no}`, `${winner === "builder" ? "We agree this was already your buyer. The enquiry is closed." : "PropGuroo's record is earlier, so the enquiry stands and the number is open."}\nReason: ${reason}`));
   revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+/* ---------- Property reviews ---------- */
+
+/** The checklist is for BDMs too. Only admin decides. */
+export async function checkAction(slug: string, rev: number, key: string, on: boolean): Promise<{ error?: string }> {
+  const me = await requireStaff();
+  if (typeof slug !== "string" || typeof key !== "string" || !Number.isSafeInteger(rev)) return { error: "Unknown property." };
+  const error = await setCheck(me, slug, rev, key, on === true);
+  revalidatePath("/admin/reviews", "layout");
+  return error ? { error } : {};
+}
+
+export async function approveAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const r = await approveListing(me, text(f, "slug", 80), Number(f.get("rev")));
+  if ("error" in r) return { error: r.error };
+  after(() => mailBuilder(r.company, `${r.name} is approved`, `${r.name} is now live on PropGuroo with the version you sent.`));
+  revalidatePath("/", "layout");
+  redirect("/admin/reviews");
+}
+
+export async function returnAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const notes = Object.fromEntries([...f.entries()].filter(([k, v]) => k.startsWith("note.") && typeof v === "string").map(([k, v]) => [k.slice(5), v as string]));
+  const r = await returnListing(me, text(f, "slug", 80), Number(f.get("rev")), notes);
+  if ("error" in r) return { error: r.error };
+  after(() => mailBuilder(r.company, `Please fix ${r.name}`, `We checked ${r.name}. ${Object.keys(r.notes).length} field${Object.keys(r.notes).length > 1 ? "s need" : " needs"} a correction before it can go live. The reasons are beside the fields in the builder portal.`));
+  revalidatePath("/admin", "layout");
+  redirect("/admin/reviews");
+}
+
+export async function onSiteAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const slug = text(f, "slug", 80);
+  const down = f.get("do") === "down";
+  const reason = text(f, "reason", 300);
+  const r = down ? await takeDown(me, slug, reason) : await putBack(me, slug);
+  if ("error" in r) return { error: r.error };
+  if (r.company) after(() => mailBuilder(r.company, down ? `${r.name} was taken off the website` : `${r.name} is back on the website`, down ? `PropGuroo took ${r.name} off the website.\nReason: ${reason}` : `${r.name} is on the PropGuroo website again.`));
+  revalidatePath("/", "layout");
   return { saved: true };
 }

@@ -9,7 +9,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { getProject } from "@/lib/data";
+import { knownProject } from "@/lib/data";
 import { leadCode, type Stage } from "@/lib/crm";
 import type { Builder } from "./builders";
 import { sendMail, mailReady } from "./leadMail";
@@ -172,7 +172,7 @@ export interface Enquiry extends Omit<Row, "project" | "unit" | "stage"> {
   stage: string;
 }
 function view(r: Row): Enquiry {
-  const p = getProject(r.project);
+  const p = knownProject(r.project);
   const u = p?.units.find((x) => x.slug === r.unit);
   return { ...r, name: r.opened_at ? r.name : shortName(r.name), property: p?.name ?? "Property", unit: u?.label ?? null, price: u?.priceLakh ?? null, stage: r.stage === "Lost" ? "Closed" : r.stage };
 }
@@ -215,7 +215,7 @@ export async function acceptEnquiry(b: Builder, no: number): Promise<string | nu
 
 const PROOFS = path.join(DATA_DIR, "proofs");
 export const MAX_PROOF_MB = 10;
-function fileType(b: Buffer) {
+export function fileType(b: Buffer) {
   if (b.subarray(0, 5).toString("latin1") === "%PDF-") return "pdf";
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
   if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
@@ -266,7 +266,7 @@ export async function readProof(me: Staff, no: number) {
   return { name: `proof-${leadCode(no)}${path.extname(r.proof_file)}`, bytes: await fs.readFile(path.join(PROOFS, path.basename(r.proof_file))) };
 }
 
-/* ---------- Visits, bookings, properties ---------- */
+/* ---------- Visits, bookings ---------- */
 
 export async function builderVisits(b: Builder) {
   const rows = await (await db()).query<Row>(
@@ -296,11 +296,6 @@ export async function suggestVisit(b: Builder, no: number, at: Date | null): Pro
 export async function builderBookings(b: Builder) {
   return (await (await db()).query<Row>(`select ${COLS} ${FROM} where r.company_id = $1 and r.status = 'accepted' and l.stage = 'Booked' order by l.booked_at desc limit 200`, [b.company_id])).map(view);
 }
-export async function builderProperties(b: Builder) {
-  return (await db()).query<{ project: string; enquiries: number }>(
-    "select p.project, (select count(*) from registrations r join leads l on l.no = r.lead_no where r.company_id = p.company_id and l.project = p.project)::int as enquiries from property_builders p where p.company_id = $1 order by p.project", [b.company_id]);
-}
-
 /* ---------- Email alerts. They never contain the buyer's number. WhatsApp joins when its key is connected. ---------- */
 
 export async function mailBuilder(companyId: string, subject: string, text: string) {
@@ -314,4 +309,4 @@ export async function mailBuilder(companyId: string, subject: string, text: stri
   }
 }
 export const enquiryMail = (companyId: string, no: number, project?: string) =>
-  mailBuilder(companyId, `New enquiry ${leadCode(no)}`, `You have a new enquiry${project ? ` for ${getProject(project)?.name ?? "your property"}` : ""}. Lead ID: ${leadCode(no)}.\nAccept it to open the buyer's number, or tell us if the buyer was already yours.`);
+  mailBuilder(companyId, `New enquiry ${leadCode(no)}`, `You have a new enquiry${project ? ` for ${knownProject(project)?.name ?? "your property"}` : ""}. Lead ID: ${leadCode(no)}.\nAccept it to open the buyer's number, or tell us if the buyer was already yours.`);

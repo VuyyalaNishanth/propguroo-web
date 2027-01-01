@@ -1,7 +1,7 @@
 import TeamForms, { CloseAccount } from "@/components/admin/TeamForms";
 import { Title, card } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/server/staff";
-import { AREAS, listStaff } from "@/lib/server/team";
+import { areas, listStaff } from "@/lib/server/team";
 
 export default async function Team() {
   const me = await requireStaff("admin");
@@ -21,7 +21,7 @@ export default async function Team() {
             </li>
           ))}
         </ul>
-        <TeamForms areas={AREAS} />
+        <TeamForms areas={areas()} />
       </div>
     </>
   );

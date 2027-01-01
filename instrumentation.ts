@@ -8,5 +8,12 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { db } = await import("@/lib/server/pg");
     await db().catch((e) => console.error("[db] could not open at start, will try again on the next request:", (e as Error).message));
+    const { loadListings } = await import("@/lib/server/listings");
+    await loadListings();
+    // Another server process may have approved or taken down a listing.
+    const w = globalThis as unknown as { __pgTimer?: NodeJS.Timeout };
+    clearInterval(w.__pgTimer);
+    w.__pgTimer = setInterval(loadListings, 30_000);
+    w.__pgTimer.unref();
   }
 }

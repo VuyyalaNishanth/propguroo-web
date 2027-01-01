@@ -70,22 +70,30 @@ const log = (q: Queryable, me: Staff, action: string, slug: string, what: string
   q.query("insert into activity_log (staff_id, action, record, data) values ($1,$2,$3,$4::jsonb)", [me.id, action, slug, JSON.stringify({ what })]);
 
 /** Re-encodes the picture: this fixes its rotation and removes hidden details such as the GPS position. */
-export async function addPhoto(me: Staff, slug: string, bytes: Buffer): Promise<string | null> {
-  if (!getProject(slug)) return "Unknown property.";
-  let out: Buffer;
+export async function preparePhoto(bytes: Buffer): Promise<Buffer | string> {
   try {
     const img = sharp(bytes, { limitInputPixels: 80_000_000, failOn: "error" });
     const m = await img.metadata();
     if (!["jpeg", "png", "webp"].includes(m.format ?? "")) return "only JPG, PNG and WebP photos work";
     if (Math.max(m.width ?? 0, m.height ?? 0) < 1000) return "too small, the longer side must be at least 1000 pixels";
-    out = await img.rotate().resize(2400, 2400, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).webp({ quality: 82 }).toBuffer();
+    return await img.rotate().resize(2400, 2400, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).webp({ quality: 82 }).toBuffer();
   } catch {
     return "could not be read. Only JPG, PNG and WebP photos work";
   }
+}
+export async function storePhoto(out: Buffer) {
   const id = crypto.randomUUID();
   const file = path.join(DIR, `${id}.webp`);
   await fs.mkdir(DIR, { recursive: true });
   await fs.writeFile(file, out, { flag: "wx" });
+  return { id, file };
+}
+
+export async function addPhoto(me: Staff, slug: string, bytes: Buffer): Promise<string | null> {
+  if (!getProject(slug)) return "This property is not on the website.";
+  const out = await preparePhoto(bytes);
+  if (typeof out === "string") return out;
+  const { id, file } = await storePhoto(out);
   let error: string | null = null;
   try {
     error = await (await db()).tx(async (q) => {
@@ -126,6 +134,7 @@ export async function removePhoto(me: Staff, slug: string, id: string): Promise<
     if (!rows.some((r) => r.id === id && r.kind === "photo")) return "This photo was already removed.";
     if (rows.filter((r) => r.kind === "photo").length === 1 && rows.length > 1) return "A property with a video or tour needs at least one photo.";
     await q.query("delete from property_media where id = $1", [id]);
+    await q.query("delete from listing_files where id = $1", [id]);
     await log(q, me, "media removed", slug, "photo");
     return null;
   });
@@ -135,7 +144,7 @@ export async function removePhoto(me: Staff, slug: string, id: string): Promise<
 
 /** An empty link removes it. */
 export async function setLink(me: Staff, slug: string, kind: string, link: string): Promise<string | null> {
-  if (!getProject(slug)) return "Unknown property.";
+  if (!getProject(slug)) return "This property is not on the website.";
   if (!Object.hasOwn(LINKS, kind)) return "Unknown link.";
   const k = kind as LinkKind;
   if (link && !embedUrl(k, link)) return `This link does not work here. Paste a ${LINKS[k].hint}.`;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import HomeTop, { Recommended } from "@/components/home/HomeTop";
 import { ExpertBanner, HotDealsStrip, LocalityTiles, NewLaunchSpotlight, ServicesGrid, WalkPicks } from "@/components/sections/Sections";
 import GroupBuyTeaser from "@/components/groupbuy/GroupBuyTeaser";
+import { getProject } from "@/lib/data";
 import { Band } from "@/components/ui/primitives";
 
 export const metadata: Metadata = { title: "Home" };
@@ -17,9 +18,12 @@ export default function HomePage() {
       <Band tone="white" bleed>
         <Recommended />
       </Band>
-      <Band tone="navy" bleed>
-        <NewLaunchSpotlight />
-      </Band>
+      {/* the spotlight shows this one property, which admin may have taken down */}
+      {getProject("ochre-heights") && (
+        <Band tone="navy" bleed>
+          <NewLaunchSpotlight />
+        </Band>
+      )}
       <Band tone="sand" bleed>
         <LocalityTiles />
       </Band>

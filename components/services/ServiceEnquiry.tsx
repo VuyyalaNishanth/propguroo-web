@@ -16,19 +16,19 @@ type Q =
   | { id: string; label: string; type: "number"; placeholder?: string; suffix?: string; required?: boolean }
   | { id: string; label: string; type: "text"; placeholder?: string; required?: boolean };
 
-const PROJECT_OPTS = [...PROJECTS.map((p) => `${p.name}, ${p.locality}`), "Another project", "Not decided yet"];
+const projectOptions = () => [...PROJECTS.map((p) => `${p.name}, ${p.locality}`), "Another project", "Not decided yet"];
 
 /** Questions per service. Answers are sent to the advisor as the lead's message. */
 export const ENQUIRY_FIELDS: Record<string, Q[]> = {
   interiors: [
-    { id: "home", label: "Your home", type: "select", options: PROJECT_OPTS, required: true },
+    { id: "home", label: "Your home", type: "select", get options() { return projectOptions(); }, required: true },
     { id: "size", label: "Home type", type: "pick", options: ["2 BHK", "3 BHK", "4 BHK", "Villa or duplex"], required: true },
     { id: "rooms", label: "What do you need?", type: "chips", options: ["Full home", "Modular kitchen", "Wardrobes", "Living and dining", "Bedrooms", "False ceiling and lighting", "Bathrooms"], required: true },
     { id: "budget", label: "Rough budget", type: "select", options: ["Under ₹5 L", "₹5–10 L", "₹10–20 L", "₹20–40 L", "₹40 L +", "Not sure, advise me"] },
     { id: "when", label: "When do you get the keys?", type: "pick", options: ["Already have them", "In 3 months", "3–12 months", "Later"] },
   ],
   "home-loan": [
-    { id: "home", label: "Home you want to buy", type: "select", options: PROJECT_OPTS, required: true },
+    { id: "home", label: "Home you want to buy", type: "select", get options() { return projectOptions(); }, required: true },
     { id: "value", label: "Property price", type: "number", placeholder: "e.g. 150", suffix: "₹ lakh", required: true },
     { id: "loan", label: "Loan amount needed", type: "number", placeholder: "e.g. 110", suffix: "₹ lakh", required: true },
     { id: "work", label: "You are", type: "pick", options: ["Salaried", "Self-employed", "Business owner", "NRI"], required: true },
@@ -47,7 +47,7 @@ export const ENQUIRY_FIELDS: Record<string, Q[]> = {
   "legal-check": [
     { id: "type", label: "Property type", type: "pick", options: ["New flat", "Resale flat", "Villa", "Plot"], required: true },
     { id: "stage", label: "Where are you in the purchase?", type: "pick", options: ["Before paying token", "Before sale agreement", "Before registration", "Already registered"], required: true },
-    { id: "home", label: "Property", type: "select", options: PROJECT_OPTS },
+    { id: "home", label: "Property", type: "select", get options() { return projectOptions(); } },
     { id: "docs", label: "Documents you have", type: "chips", options: ["Sale deed", "Mother deed", "EC", "Khata", "Approved plan", "RERA certificate", "Draft agreement", "None yet"] },
   ],
 };

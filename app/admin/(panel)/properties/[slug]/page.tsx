@@ -1,16 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { History, OnSite } from "@/components/admin/ReviewForms";
 import { LinkForm, Photos } from "@/components/admin/MediaForms";
 import { Title, card, outline } from "@/components/admin/ui";
-import { getProject } from "@/lib/data";
+import { getProject, knownProject } from "@/lib/data";
 import { LINKS, type LinkKind } from "@/lib/media";
+import { reviewOf } from "@/lib/server/listings";
 import { propertyMedia } from "@/lib/server/media";
 import { requireStaff } from "@/lib/server/staff";
+import { fmt } from "@/lib/server/time";
 
 export default async function PropertyMediaPage({ params }: { params: Promise<{ slug: string }> }) {
   await requireStaff("admin");
-  const p = getProject((await params).slug);
-  if (!p) notFound();
+  const { slug } = await params;
+  const p = getProject(slug);
+  const r = await reviewOf(slug);
+  const history = <History rows={(r?.history ?? []).map((h) => ({ id: h.id, at: fmt(h.at), result: h.result, by: h.by, notes: Object.values(h.notes) }))} />;
+  if (!p) {
+    if (!r?.down_reason) notFound();
+    return (
+      <>
+        <Link href="/admin/properties" prefetch={false} className="mb-2 inline-block text-sm underline">All properties</Link>
+        <Title sub="Not on the website">{knownProject(slug)?.name ?? slug}</Title>
+        <OnSite slug={slug} reason={r.down_reason} />
+        {history}
+      </>
+    );
+  }
   const m = await propertyMedia(p.slug);
   return (
     <>
@@ -26,6 +42,8 @@ export default async function PropertyMediaPage({ params }: { params: Promise<{ 
           </div>
         )}
       </section>
+      <OnSite slug={p.slug} />
+      {history}
     </>
   );
 }

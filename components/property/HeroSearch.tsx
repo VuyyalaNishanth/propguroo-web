@@ -13,7 +13,7 @@ import { matches, type Filters } from "@/lib/filter";
 type Opt = { value: string; label: string };
 
 // Builder names come from the listings; every listing is "Sample builder" until real names are cleared for public pages.
-const BUILDERS: Opt[] = [{ value: "", label: "Any" }, ...[...new Set(PROJECTS.map((p) => p.builder))].map((b) => ({ value: b, label: b }))];
+const builderOptions = (): Opt[] => [{ value: "", label: "Any" }, ...[...new Set(PROJECTS.map((p) => p.builder))].map((b) => ({ value: b, label: b }))];
 const TYPES: Opt[] = [
   { value: "", label: "Any" },
   { value: "plot", label: "Plotted" },
@@ -238,7 +238,7 @@ export default function HeroSearch() {
                   (v) => setLocs(!v ? [] : locs.includes(v) ? locs.filter((x) => x !== v) : [...locs, v]),
                 )}
                 </div>
-                {chips("Builders", BUILDERS, (v) => v === builder, (v) => setBuilder(v))}
+                {chips("Builders", builderOptions(), (v) => v === builder, (v) => setBuilder(v))}
               </div>
 
               <div className="mt-4 grid gap-x-10 gap-y-4 md:grid-cols-3">
@@ -314,7 +314,7 @@ export default function HeroSearch() {
       transition={{ delay: 0.35, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className="relative grid grid-cols-2 rounded-md border border-white/20 bg-charcoal/35 text-limewash shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md md:grid-cols-[1.25fr_1fr_1fr_1fr_auto_auto]"
     >
-      {field("builder", "Builders", BUILDERS, builder, setBuilder, "")}
+      {field("builder", "Builders", builderOptions(), builder, setBuilder, "")}
       {field("type", "Property type", TYPES, type, setType, "border-l")}
       {field("size", "Sizes", SIZES, size, setSize, "max-md:border-t md:border-l", plot)}
       {field("budget", "Prices", PRICES, budget, setBudget, "border-l max-md:border-t")}

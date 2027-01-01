@@ -8,7 +8,10 @@ import { revalidatePath } from "next/cache";
 import type { FormState, LoginState } from "@/app/admin/actions";
 import { addMember, builderSignIn, builderSignOut, issueBuilderCode, removeMember, requireBuilder } from "@/lib/server/builders";
 import { sendCode } from "@/lib/server/codes";
-import { mailReady } from "@/lib/server/leadMail";
+import { mailReady, sendMail } from "@/lib/server/leadMail";
+import { createListing, discardDraft, saveDraft, setUnitsLeft, submitListing } from "@/lib/server/listings";
+import { readUnits } from "@/lib/server/unitSheet";
+import type { DraftUnit } from "@/lib/listing";
 import { tooMany } from "@/lib/server/limit";
 import { acceptEnquiry, confirmVisit, suggestVisit } from "@/lib/server/registrations";
 import { cleanEmail } from "@/lib/server/staff";
@@ -73,4 +76,58 @@ export async function removeMemberAction(_: FormState, f: FormData): Promise<For
   const error = await removeMember(b, text(f, "id", 36));
   revalidatePath("/builder/team");
   return error ? { error } : {};
+}
+
+/* ---------- Properties ---------- */
+
+const SLUG = /^[a-z0-9-]{1,80}$/;
+
+export async function createAction(_: FormState, f: FormData): Promise<FormState> {
+  const b = await requireBuilder();
+  const r = await createListing(b, text(f, "name", 80));
+  if ("error" in r) return { error: r.error };
+  revalidatePath("/builder", "layout");
+  redirect(`/builder/properties/${r.slug}`);
+}
+
+/** Called while someone types, so it does not refresh the page. */
+export async function saveDraftAction(slug: string, rev: number, draft: unknown): Promise<{ error: string } | { rev: number }> {
+  const b = await requireBuilder();
+  if (typeof slug !== "string" || !SLUG.test(slug) || !Number.isSafeInteger(rev)) return { error: "This property was not found." };
+  return saveDraft(b, slug, rev, draft);
+}
+
+export async function submitAction(slug: string, rev: number): Promise<{ error?: string; problems?: Record<string, string> }> {
+  const b = await requireBuilder();
+  if (typeof slug !== "string" || !SLUG.test(slug) || !Number.isSafeInteger(rev)) return { error: "This property was not found." };
+  const r = await submitListing(b, slug, rev);
+  if ("error" in r) return r;
+  after(async () => {
+    if (await mailReady()) await sendMail({ subject: `Property to review: ${r.name}`, text: `${b.company} sent ${r.name} for review. Please check it in the staff panel, under Reviews.` }).catch((e) => console.error("[builder] review email failed", (e as Error).message));
+  });
+  revalidatePath("/builder", "layout");
+  return {};
+}
+
+export async function discardAction(_: FormState, f: FormData): Promise<FormState> {
+  const b = await requireBuilder();
+  const error = await discardDraft(b, text(f, "slug", 80));
+  if (error) return { error };
+  revalidatePath("/builder", "layout");
+  redirect("/builder/properties");
+}
+
+export async function unitsLeftAction(_: FormState, f: FormData): Promise<FormState> {
+  const b = await requireBuilder();
+  const n = text(f, "left", 7);
+  const error = await setUnitsLeft(b, text(f, "slug", 80), text(f, "unit", 80), /^\d+$/.test(n) ? Number(n) : NaN);
+  if (error) return { error };
+  revalidatePath("/builder", "layout");
+  return { saved: true };
+}
+
+/** Reads the sheet only. The units are saved with the rest of the form. */
+export async function unitSheetAction(f: FormData): Promise<{ error: string } | { units: DraftUnit[]; problems: string[] }> {
+  await requireBuilder();
+  return readUnits(f.get("file"));
 }

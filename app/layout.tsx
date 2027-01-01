@@ -1,8 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, Manrope } from "next/font/google";
+import LiveListings from "@/components/layout/LiveListings";
 import SiteChrome from "@/components/layout/SiteChrome";
 import { LeadProvider } from "@/components/leads/LeadProvider";
+import { liveListings } from "@/lib/data";
 import "./globals.css";
+
+// Built per visit, because a builder's listing can go live or be taken down at any time.
+export const dynamic = "force-dynamic";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axes: ["opsz"] });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -23,8 +28,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" className={`${fraunces.variable} ${inter.variable} ${brand.variable}`}>
       <body className="min-h-dvh bg-limewash">
-        <SiteChrome />
-        <LeadProvider>{children}</LeadProvider>
+        <LiveListings live={liveListings()}>
+          <SiteChrome />
+          <LeadProvider>{children}</LeadProvider>
+        </LiveListings>
       </body>
     </html>
   );

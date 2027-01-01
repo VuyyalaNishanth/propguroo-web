@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Title, card, td, th } from "@/components/admin/ui";
 import { dashboard } from "@/lib/server/crm";
+import { countWaiting } from "@/lib/server/listings";
 import { countDisputes } from "@/lib/server/registrations";
 import { requireStaff } from "@/lib/server/staff";
 
 export default async function Dashboard() {
   await requireStaff("admin");
-  const [d, disputes] = await Promise.all([dashboard(), countDisputes()]);
+  const [d, disputes, reviews] = await Promise.all([dashboard(), countDisputes(), countWaiting()]);
   const max = Math.max(1, ...d.sources.map((s) => s.n));
   const todo = [
     [d.missed, d.missed === 1 ? "first call missed" : "first calls missed", "missed"],
@@ -24,8 +25,9 @@ export default async function Dashboard() {
       <div className="mt-5 grid items-start gap-5 md:grid-cols-[1.6fr_1fr]">
         <section className={card}>
           <h2 className="font-serif text-xl">Needs you now</h2>
-          {todo.length || disputes ? (
+          {todo.length || disputes || reviews ? (
             <ul className="mt-2 divide-y divide-cement-light">
+              {reviews > 0 && <li><Link prefetch={false} href="/admin/reviews" className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{reviews} {reviews === 1 ? "property" : "properties"} to review<span aria-hidden>›</span></Link></li>}
               {disputes > 0 && <li><Link prefetch={false} href="/admin/builders" className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{disputes} {disputes === 1 ? "dispute" : "disputes"} to decide<span aria-hidden>›</span></Link></li>}
               {todo.map(([n, label, view]) => (
                 <li key={view}><Link prefetch={false} href={`/admin/leads?view=${view}`} className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{n} {label}<span aria-hidden>›</span></Link></li>

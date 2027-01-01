@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import UnitActions from "@/components/project/UnitActions";
 import { PropertyImage } from "@/components/ui/primitives";
 import { ICube } from "@/components/ui/Icons";
-import { PROJECTS, formatPrice, getProject, saving, sqft } from "@/lib/data";
+import { formatPrice, getProject, saving, sqft } from "@/lib/data";
 import { withMedia } from "@/lib/server/media";
 
 // Built per visit, because staff can change the photos at any time.
 export const dynamic = "force-dynamic";
-// Any other address is a real 404.
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return PROJECTS.flatMap((p) => p.units.map((u) => ({ slug: p.slug, unit: u.slug })));
-}
+// Any other address is stopped in middleware.ts with a real 404.
 
 type Props = { params: Promise<{ slug: string; unit: string }> };
 
@@ -57,9 +54,15 @@ export default async function UnitPage({ params }: Props) {
             )}
           </div>
           <h2 className="mb-4 mt-10 font-serif text-[26px]">Floor plan</h2>
-          <div className="grid h-64 place-items-center rounded-[var(--radius-card)] border border-dashed border-cement text-center text-sm text-charcoal/60">
-            Floor plan image uploads through the admin (Units module).
-          </div>
+          {u.plan ? (
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-card)] bg-white shadow-soft">
+              <Image src={u.plan} alt={`Floor plan of ${u.label}`} fill sizes="(min-width: 1024px) 640px, 100vw" className="object-contain p-3" />
+            </div>
+          ) : (
+            <div className="grid h-64 place-items-center rounded-[var(--radius-card)] border border-dashed border-cement px-6 text-center text-sm text-charcoal/60">
+              Ask your PropGuroo advisor for the floor plan.
+            </div>
+          )}
         </div>
         <div>
           <p className="text-sm text-charcoal/60">{p.name} · {p.locality}</p>
@@ -67,7 +70,7 @@ export default async function UnitPage({ params }: Props) {
           <p className="mt-2 text-charcoal/75">
             {sqft(u.sqft)}
             {u.facing && ` · ${u.facing[0].toUpperCase() + u.facing.slice(1)} facing (Vastu)`}
-            {u.floorRange && ` · Floors ${u.floorRange}`} · {u.unitsLeft} left
+            {u.floorRange && ` · Floors ${u.floorRange}`} · {u.unitsLeft ? `${u.unitsLeft} left` : "Sold out"}
           </p>
           <p className="mt-5 flex items-baseline gap-3">
             <span className="text-[34px] font-bold tabular">{formatPrice(u.priceLakh)}</span>

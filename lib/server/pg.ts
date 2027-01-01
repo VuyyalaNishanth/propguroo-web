@@ -176,6 +176,43 @@ create table if not exists registrations (
 );
 create index if not exists registrations_company on registrations (company_id, status, sent_at);
 alter table activity_log add column if not exists builder_user_id uuid references builder_users(id);
+-- listings: what buyers see (live), the form it came from (approved) and the change being worked on (draft)
+create table if not exists listings (
+  slug text primary key,
+  live jsonb,
+  approved jsonb,
+  down_reason text,
+  draft jsonb,
+  state text not null default 'none' check (state in ('none','draft','review','returned')),
+  rev int not null default 0,
+  notes jsonb not null default '{}',
+  checks jsonb not null default '{}',
+  submitted_at timestamptz,
+  submitted_by uuid references builder_users(id),
+  updated_at timestamptz not null default now(),
+  check ((state = 'none') = (draft is null))
+);
+create table if not exists listing_files (
+  id uuid primary key,
+  slug text not null,
+  kind text not null check (kind in ('photo','plan','document')),
+  name text not null,
+  ext text not null,
+  added_by uuid not null references builder_users(id),
+  created_at timestamptz not null default now()
+);
+create index if not exists listing_files_slug on listing_files (slug);
+create table if not exists listing_versions (
+  id bigint generated always as identity primary key,
+  slug text not null,
+  result text not null,
+  data jsonb,
+  notes jsonb not null default '{}',
+  staff_id uuid references staff(id),
+  builder_user_id uuid references builder_users(id),
+  at timestamptz not null default now()
+);
+create index if not exists listing_versions_slug on listing_versions (slug, at);
 `;
 
 async function connect(): Promise<Database> {

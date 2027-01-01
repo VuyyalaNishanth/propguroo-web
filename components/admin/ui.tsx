@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KIND, leadCode } from "@/lib/crm";
-import { getProject } from "@/lib/data";
+import { knownProject } from "@/lib/data";
 
 export const card = "rounded-2xl bg-white p-5";
 export const button = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50";
@@ -32,7 +32,7 @@ export const Pill = ({ children }: { children: string }) => (
 
 /** What the buyer asked about, in words. */
 export function about(l: { project: string | null; unit: string | null; service: string | null; city: string | null; kind: string }) {
-  const p = l.project ? getProject(l.project) : undefined;
+  const p = l.project ? knownProject(l.project) : undefined;
   if (l.project) return [p?.name ?? l.project, p?.units.find((u) => u.slug === l.unit)?.label ?? l.unit].filter(Boolean).join(", ");
   return l.service ?? l.city ?? (l.kind === "upload" ? "No property yet" : KIND[l.kind] ?? l.kind);
 }

@@ -10,7 +10,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import nodemailer from "nodemailer";
-import { SITE, getProject } from "@/lib/data";
+import { SITE, knownProject } from "@/lib/data";
 import { appKeys } from "./apps";
 import type { Lead } from "./crm";
 import { DATA_DIR } from "./pg";
@@ -71,7 +71,7 @@ export function leadText(l: Lead) {
     ["Name", l.name],
     ["Phone", `+91 ${l.phone}`],
     ["Enquiry", LABEL[l.kind] ?? l.kind],
-    ["Property", l.project && (getProject(l.project)?.name ?? l.project)],
+    ["Property", l.project && (knownProject(l.project)?.name ?? l.project)],
     ["Unit", l.unit],
     ["Service", l.service],
     ["City", l.city],
