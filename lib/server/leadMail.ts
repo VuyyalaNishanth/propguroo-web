@@ -26,6 +26,7 @@ const LABEL: Record<string, string> = {
   resale: "Resale",
   contact: "Contact",
   help: "Help desk",
+  "ad-form": "Ad form",
 };
 
 export interface Mail {

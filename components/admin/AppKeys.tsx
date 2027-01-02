@@ -14,9 +14,11 @@ interface Props {
   shown: Record<string, string> | null;
   savedLine: string;
   onServer: boolean;
+  /** Meta and Google leads: where the ad company sends them, and how it is going */
+  leads?: { address: string; lines: string[]; alert?: string };
 }
 
-export default function AppCard({ id, name, use, live, fields, shown, savedLine, onServer }: Props) {
+export default function AppCard({ id, name, use, live, fields, shown, savedLine, onServer, leads }: Props) {
   const [s, act, busy] = useActionState<KeyState, FormData>(saveKeyAction, {});
   const [r, remove, removing] = useActionState<KeyState, FormData>(removeKeyAction, {});
   const start = () => Object.fromEntries(fields.map((f) => [f.key, f.secret ? "" : shown?.[f.key] ?? ""]));
@@ -53,6 +55,13 @@ export default function AppCard({ id, name, use, live, fields, shown, savedLine,
         </dl>
       )}
       {shown && <p className="mt-2 text-xs text-charcoal/65">{savedLine}{live ? "" : " PropGuroo does not use this key yet."}</p>}
+      {leads && (
+        <div className="mt-3 space-y-1 text-sm">
+          <p><span className="text-charcoal/65">{id === "meta" ? "Callback URL" : "Webhook URL"}: </span><span className="select-all font-medium [overflow-wrap:anywhere]">{leads.address}</span></p>
+          {leads.lines.map((l) => <p key={l} className="text-charcoal/70">{l}</p>)}
+          {leads.alert && <p className="text-terracotta-dark">{leads.alert}</p>}
+        </div>
+      )}
       {note && <p role="status" className="mt-3 text-sm text-[#46593b]">{note}</p>}
 
       {open === "edit" ? (

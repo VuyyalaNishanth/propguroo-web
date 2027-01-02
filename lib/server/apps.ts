@@ -58,15 +58,16 @@ export const APPS: App[] = [
     ],
   },
   {
-    id: "meta", name: "Meta leads", use: "Leads from Facebook and Instagram forms", live: false,
+    id: "meta", name: "Meta leads", use: "Adds leads from Facebook and Instagram forms to the CRM", live: true,
     fields: [
       { key: "page", label: "Page ID", pattern: /^\d{5,25}$/ },
       { key: "token", label: "Page access token", secret: true, pattern: TOKEN },
       { key: "secret", label: "App secret", secret: true, pattern: TOKEN },
+      { key: "verify", label: "Verify token", secret: true, hint: "Any long word you make up. Type the same one in Meta", pattern: TOKEN },
     ],
   },
   {
-    id: "google", name: "Google leads", use: "Leads from Google Ads forms", live: false,
+    id: "google", name: "Google leads", use: "Adds leads from Google Ads forms to the CRM", live: true,
     fields: [{ key: "key", label: "Webhook key", secret: true, hint: "The same key you type in the Google lead form", pattern: TOKEN }],
   },
   {

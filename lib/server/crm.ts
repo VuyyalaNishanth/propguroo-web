@@ -90,7 +90,7 @@ async function pickBdm(q: Queryable, project?: string) {
  * One phone number + one project (or service, city, enquiry type) = one lead. The first source keeps the credit and
  * later enquiries are added to its history. The database's unique rule decides, so two at once still make one lead.
  */
-async function insertLead(q: Queryable, l: LeadInput, source: string, consent: string, by?: Staff) {
+export async function insertLead(q: Queryable, l: LeadInput, source: string, consent: string, by?: Staff) {
   const phoneHash = await keyedHash(l.phone);
   const subject = l.project ?? l.service ?? l.city ?? l.kind;
   const [row] = await q.query<{ no: number; created_at: Date }>(
@@ -108,6 +108,8 @@ async function insertLead(q: Queryable, l: LeadInput, source: string, consent: s
   return { no, repeat: !row, createdAt: row?.created_at ?? new Date() };
 }
 
+export const toLead = (input: LeadInput, r: { no: number; repeat: boolean; createdAt: Date }): Lead => ({ ...input, id: leadCode(r.no), createdAt: new Date(r.createdAt).toISOString(), repeat: r.repeat });
+
 /** An enquiry from the website. Resolves only once it is saved. */
 export async function saveLead(input: LeadInput): Promise<Lead> {
   const r = await (await db()).tx(async (q) => {
@@ -117,7 +119,7 @@ export async function saveLead(input: LeadInput): Promise<Lead> {
     const sent = builder?.name === input.shareWith && builder && (await register(q, saved.no, builder, `Website form: the buyer ticked "Share my details with ${builder.name}"`));
     return { ...saved, sentTo: sent ? builder.id : undefined };
   });
-  return { ...input, sentTo: r.sentTo, id: leadCode(r.no), createdAt: new Date(r.createdAt).toISOString(), repeat: r.repeat };
+  return { ...toLead(input, r), sentTo: r.sentTo };
 }
 
 /* ---------- Reading. A BDM only ever gets their own leads: every query goes through scope(). ---------- */

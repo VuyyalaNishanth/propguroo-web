@@ -122,6 +122,21 @@ create table if not exists property_media (
 );
 create index if not exists property_media_project on property_media (project, position);
 create unique index if not exists property_media_one_link on property_media (project, kind) where kind <> 'photo';
+-- leads from Meta and Google forms, kept here until they are in the CRM
+create table if not exists ad_leads (
+  provider text not null check (provider in ('meta','google')),
+  ext_id text not null,
+  state text not null check (state in ('waiting','saved','test','problem')),
+  data_enc text,
+  problem text,
+  tries int not null default 0,
+  next_try timestamptz not null default now() + interval '1 minute',
+  lead_no bigint references leads(no),
+  received_at timestamptz not null default now(),
+  done_at timestamptz,
+  primary key (provider, ext_id)
+);
+create index if not exists ad_leads_waiting on ad_leads (next_try) where state = 'waiting';
 -- builder portal
 create table if not exists builder_companies (
   id uuid primary key default gen_random_uuid(),

@@ -16,6 +16,7 @@ import { bookingOf, cancelBooking, confirmForBuilder, setCommission } from "@/li
 import { correct, saveAmounts } from "@/lib/server/coins";
 import { RULES } from "@/lib/coins";
 import { approveReport, askAgain, draftReport, failReport, markSent, reopenReport, saveReport } from "@/lib/server/growth";
+import { connectMeta, retrySoon } from "@/lib/server/adLeads";
 import { testKey } from "@/lib/server/reportDraft";
 import { sendCode } from "@/lib/server/codes";
 import { tooMany } from "@/lib/server/limit";
@@ -212,8 +213,9 @@ export async function saveKeyAction(_: KeyState, f: FormData): Promise<KeyState>
       return "Could not send through this mail server. Check the server name and port. Nothing was saved.";
     }
   };
-  const error = await saveApp(me, id, given, id === "email" ? test : id === "claude" ? (v) => testKey(v.key) : undefined);
+  const error = await saveApp(me, id, given, id === "email" ? test : id === "claude" ? (v) => testKey(v.key) : id === "meta" ? connectMeta : undefined);
   if (error) return { error };
+  await retrySoon(id);
   revalidatePath("/admin/keys");
   return { done: id === "email" ? `Saved. A test email was sent to ${me.email}.` : "Saved." };
 }
