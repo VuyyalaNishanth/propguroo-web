@@ -16,6 +16,7 @@ import type { Lead } from "./crm";
 import { DATA_DIR } from "./pg";
 
 const LABEL: Record<string, string> = {
+  "group-buy": "Group Buy waitlist",
   "site-visit": "Site visit",
   expert: "Talk to an expert",
   callback: "Call back",

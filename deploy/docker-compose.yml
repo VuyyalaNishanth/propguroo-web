@@ -1,0 +1,42 @@
+# Started by deploy/deploy.sh, after deploy/setup.sh has made /etc/propguroo/app.env.
+# The project name keeps these containers apart from every other app on the server.
+name: propguroo
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: propguroo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: propguroo
+      POSTGRES_DB: propguroo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run deploy/setup.sh first}
+    volumes:
+      - /var/lib/propguroo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "propguroo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+  web:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SITE_URL: https://propguroo.com
+    image: propguroo-web:latest
+    container_name: propguroo-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3200:3000"
+    environment:
+      NEXT_PUBLIC_SITE_URL: https://propguroo.com
+      DATABASE_URL: postgres://propguroo:${DB_PASSWORD}@db:5432/propguroo
+      PHONE_KEY: ${PHONE_KEY:?run deploy/setup.sh first}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:?run deploy/setup.sh first}
+    # Photos, documents, mail.env and the small data file
+    volumes:
+      - /var/lib/propguroo:/data
+    mem_limit: 1g

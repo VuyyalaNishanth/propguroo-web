@@ -1,0 +1,9 @@
+# PropGuroo website. Caddy gets the SSL certificate automatically once DNS points here.
+propguroo.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3200
+}
+
+www.propguroo.com {
+	redir https://propguroo.com{uri} permanent
+}
