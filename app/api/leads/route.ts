@@ -3,7 +3,7 @@ import { ATTR_COOKIE, parseAttribution } from "@/lib/attribution";
 import { SITE } from "@/lib/data";
 import { bad, body, str } from "@/lib/server/auth";
 import { mailLead } from "@/lib/server/leadMail";
-import { tooManyEnquiries } from "@/lib/server/limit";
+import { tooMany } from "@/lib/server/limit";
 import { enquiryMail } from "@/lib/server/registrations";
 import { saveLead, type Lead } from "@/lib/server/crm";
 
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   if (city && !/^[a-z-]{2,30}$/.test(city)) return bad("Unknown city");
   if (message && message.length > 1000) return bad("Message is too long.");
 
-  if (await tooManyEnquiries()) return bad(`Too many requests. Please wait 10 minutes, or call us on ${SITE.phoneDisplay}.`, 429);
+  if (await tooMany("buyer")) return bad(`Too many requests. Please wait 10 minutes, or call us on ${SITE.phoneDisplay}.`, 429);
 
   let lead: Lead;
   try {

@@ -5,7 +5,7 @@ import { newId, write } from "@/lib/server/db";
 import { bad, body, currentUser, str } from "@/lib/server/auth";
 import { saveLead, type Lead } from "@/lib/server/crm";
 import { mailLead } from "@/lib/server/leadMail";
-import { tooManyEnquiries } from "@/lib/server/limit";
+import { tooMany } from "@/lib/server/limit";
 
 const SIZES = new Set(["2-3", "4-6", "7+", "not-sure"]);
 
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad("Please check your email address.");
   if (!SIZES.has(groupSize)) return bad("Please pick your group size.");
   if (b?.consent !== true) return bad("Please agree to be contacted about Group Buy.");
-  if (await tooManyEnquiries()) return bad(`Too many requests. Please wait 10 minutes, or call us on ${SITE.phoneDisplay}.`, 429);
+  if (await tooMany("buyer")) return bad(`Too many requests. Please wait 10 minutes, or call us on ${SITE.phoneDisplay}.`, 429);
 
   let lead: Lead;
   try {
