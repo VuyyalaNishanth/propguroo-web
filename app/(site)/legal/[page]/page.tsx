@@ -11,7 +11,7 @@ const PAGES: Record<string, { title: string; points: string[] }> = {
   privacy: {
     title: "Privacy policy",
     points: [
-      "We collect your name, mobile number and, if you give it, email, so your PropGuroo advisor can help you buy a home.",
+      "We collect your name, mobile number and, if you give it or open an account, email, so your PropGuroo advisor can help you buy a home. We send your login codes to that email.",
       "Your number is visible only to your assigned advisor, the business development manager for that project and the President. It is never shared with other agents or sold to third parties.",
       "If you agree, we also share your name, number and the home you asked about with the builder of that property. We record when you agreed. You can enquire without agreeing.",
       "Analytics run only after you accept cookies.",

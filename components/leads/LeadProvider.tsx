@@ -86,9 +86,10 @@ export function LeadForm({
   inline,
 }: OpenArgs & { onDone?: () => void; inline?: boolean }) {
   const user = useStore((s) => s.user);
+  const known = useStore((s) => s.user ?? s.contact);
   const pathname = usePathname();
-  const [name, setName] = useState(user?.name ?? "");
-  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [name, setName] = useState(known?.name ?? "");
+  const [phone, setPhone] = useState(known?.phone ?? "");
   const [projectSlug, setProjectSlug] = useState(project ?? "");
   const [day, setDay] = useState<number | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
@@ -139,7 +140,7 @@ export function LeadForm({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-      if (!user) store.login({ name: name.trim(), phone: digits, whatsapp: true });
+      store.setContact({ name: name.trim(), phone: digits });
       store.addEnquiry({ id: data.id, kind, project: projectSlug || undefined, unit, when, createdAt: new Date().toISOString(), status: "New" });
       setDup(!!data.duplicate);
       setStatus("done");

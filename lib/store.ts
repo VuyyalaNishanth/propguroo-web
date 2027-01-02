@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Browser-side demo state (localStorage) until auth, saved homes and leads move to the API.
- * - user: set by the demo login (OTP is not sent yet)
+ * Browser-side state (localStorage) until saved homes and leads move to the API.
+ * - user: a copy of the logged-in buyer, for display only. The server's session cookie is what counts.
+ * - contact: name and number last typed in an enquiry form, to fill the next one. This is not a login.
  * - saved: project slugs on the wishlist
  * - enquiries: leads this browser submitted, shown in My account
  * - recent: project slugs this browser opened, newest first (Recently viewed)
@@ -17,6 +18,7 @@ export interface Prefs {
 }
 export interface User {
   name: string;
+  email: string;
   phone: string;
   whatsapp: boolean;
   onboarded: boolean;
@@ -34,6 +36,7 @@ export interface Enquiry {
 
 interface State {
   user: User | null;
+  contact?: { name: string; phone: string };
   saved: string[];
   enquiries: Enquiry[];
   recent: string[];
@@ -53,6 +56,8 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) state = { ...EMPTY, ...JSON.parse(raw) };
+    // Saved by the old login, which checked nothing: ask this buyer to log in again. Saved homes stay.
+    if (state.user && !state.user.email) state = { ...state, user: null };
   } catch {
     /* ignore */
   }
@@ -92,10 +97,13 @@ export const store = {
   },
   login(user: Omit<User, "onboarded"> & { onboarded?: boolean }) {
     const prev = state.user;
-    set({ user: { ...user, onboarded: user.onboarded ?? (prev?.phone === user.phone ? prev.onboarded : false), prefs: prev?.phone === user.phone ? prev.prefs : undefined } });
+    set({ user: { ...user, onboarded: user.onboarded ?? (prev?.email === user.email ? prev.onboarded : false), prefs: prev?.email === user.email ? prev.prefs : undefined } });
   },
   logout() {
     set({ user: null });
+  },
+  setContact(contact: { name: string; phone: string }) {
+    set({ contact });
   },
   finishOnboarding(prefs?: Prefs) {
     if (state.user) set({ user: { ...state.user, onboarded: true, prefs: prefs ?? state.user.prefs } });

@@ -184,10 +184,11 @@ const PROMISES = [
 
 function CallForm() {
   const user = useStore((st) => st.user);
+  const known = useStore((st) => st.user ?? st.contact);
   const pathname = usePathname();
   const open = useLead();
-  const [name, setName] = useState(user?.name ?? "");
-  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [name, setName] = useState(known?.name ?? "");
+  const [phone, setPhone] = useState(known?.phone ?? "");
   const [service, setService] = useState("");
   const [consent, setConsent] = useState(!!user);
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
@@ -210,7 +211,7 @@ function CallForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-      if (!user) store.login({ name: name.trim(), phone: digits, whatsapp: true });
+      store.setContact({ name: name.trim(), phone: digits });
       store.addEnquiry({ id: data.id, kind, createdAt: new Date().toISOString(), status: "New" });
       setStatus("done");
     } catch (err) {

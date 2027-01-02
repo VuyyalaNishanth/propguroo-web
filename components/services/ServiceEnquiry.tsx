@@ -75,11 +75,12 @@ export default function ServiceEnquiry({
   extra?: string;
 }) {
   const user = useStore((s) => s.user);
+  const known = useStore((s) => s.user ?? s.contact);
   const pathname = usePathname();
   const qs = ENQUIRY_FIELDS[service] ?? DEFAULT_FIELDS;
   const svc = SERVICES.find((s) => s.slug === service);
-  const [name, setName] = useState(user?.name ?? "");
-  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [name, setName] = useState(known?.name ?? "");
+  const [phone, setPhone] = useState(known?.phone ?? "");
   const [answers, setAnswers] = useState<Record<string, string | string[]>>(prefill ?? {});
   const [consent, setConsent] = useState(!!user);
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
@@ -125,7 +126,7 @@ export default function ServiceEnquiry({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-      if (!user) store.login({ name: name.trim(), phone: digits, whatsapp: true });
+      store.setContact({ name: name.trim(), phone: digits });
       store.addEnquiry({ id: data.id, kind: "service", createdAt: new Date().toISOString(), status: "New" });
       setDup(!!data.duplicate);
       setStatus("done");

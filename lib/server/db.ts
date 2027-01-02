@@ -15,7 +15,13 @@ import crypto from "node:crypto";
 export interface DbUser {
   id: string;
   name: string;
+  /** Checked with a code. This is what opens the account. Missing on accounts from the old login, which nobody can open any more. */
+  email?: string;
+  /** Typed by the buyer and never checked, so it must not be used to find or open an account. Two accounts can have the same one. */
   phone: string;
+  whatsapp?: boolean;
+  /** when the buyer accepted the terms and privacy policy */
+  consentAt?: string;
   createdAt: string;
 }
 export interface DbReview {
@@ -62,6 +68,7 @@ export interface DbWaitlist {
 
 export interface Db {
   users: DbUser[];
+  /** SHA-256 of the session cookie → whose session it is */
   sessions: Record<string, { userId: string; createdAt: string }>;
   /** project slug → total views */
   views: Record<string, number>;
