@@ -15,5 +15,6 @@ export async function register() {
     clearInterval(w.__pgTimer);
     w.__pgTimer = setInterval(loadListings, 30_000);
     w.__pgTimer.unref();
+    (await import("@/lib/server/adLeads")).startAdLeads();
   }
 }
