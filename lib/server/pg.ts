@@ -176,6 +176,35 @@ create table if not exists registrations (
 );
 create index if not exists registrations_company on registrations (company_id, status, sent_at);
 alter table activity_log add column if not exists builder_user_id uuid references builder_users(id);
+-- the signed agreement with the builder, and the commission it names
+alter table builder_companies add column if not exists commission_pct numeric(5,2) check (commission_pct > 0);
+alter table builder_companies add column if not exists agreement_file text;
+create table if not exists bookings (
+  lead_no bigint primary key references leads(no),
+  company_id uuid references builder_companies(id),
+  project text,
+  unit text,
+  home text not null default '',
+  price_lakh numeric(12,2) check (price_lakh > 0),
+  booked_on date not null,
+  state text not null default 'waiting' check (state in ('waiting','confirmed','cancelled')),
+  problem text,
+  cancel_reason text,
+  rev int not null default 1,
+  staff_id uuid references staff(id),
+  builder_user_id uuid references builder_users(id),
+  confirmed_at timestamptz,
+  commission text not null default 'due' check (commission in ('due','claimed','paid')),
+  commission_rs numeric(14,0) check (commission_rs > 0),
+  claimed_on date,
+  paid_on date,
+  created_at timestamptz not null default now()
+);
+create index if not exists bookings_company on bookings (company_id, state);
+-- leads that were booked before this table existed
+insert into bookings (lead_no, company_id, project, unit, price_lakh, booked_on, state, confirmed_at)
+  select l.no, r.company_id, l.project, l.unit, l.deal_lakh, (coalesce(l.booked_at, l.created_at) at time zone 'Asia/Kolkata')::date, 'confirmed', coalesce(l.booked_at, l.created_at)
+  from leads l left join registrations r on r.lead_no = l.no and r.status = 'accepted' where l.stage = 'Booked' on conflict do nothing;
 -- listings: what buyers see (live), the form it came from (approved) and the change being worked on (draft)
 create table if not exists listings (
   slug text primary key,

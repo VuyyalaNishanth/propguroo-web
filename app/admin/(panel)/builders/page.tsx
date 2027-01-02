@@ -1,4 +1,5 @@
 import { CloseCompany, CompanyForm, RulingForm } from "@/components/admin/BuilderForms";
+import { AgreementFile } from "@/components/admin/BookingForms";
 import { LeadLink, Title, card } from "@/components/admin/ui";
 import { PROJECTS, knownProject } from "@/lib/data";
 import { listCompanies } from "@/lib/server/builders";
@@ -40,12 +41,13 @@ export default async function Builders() {
           {companies.map((c) => (
             <li key={c.id} className={`${card} ${c.active ? "" : "opacity-65"}`}>
               <h2 className="font-serif text-xl">{c.name}</h2>
-              <p className="text-sm text-charcoal/70">{c.active ? `Agreement signed ${fmtDay(c.agreement_date)}. ${c.waiting} ${c.waiting === 1 ? "enquiry" : "enquiries"} waiting for an answer.` : "Login closed"}</p>
+              <p className="text-sm text-charcoal/70">{c.active ? `Agreement signed ${fmtDay(c.agreement_date)}. ${c.waiting} ${c.waiting === 1 ? "enquiry" : "enquiries"} waiting for an answer.${c.commission_pct ? ` Commission ${c.commission_pct}%.` : ""}` : "Login closed"}</p>
               {c.active && (
                 <>
                   <p className="mt-2 text-sm">{c.projects.map((s) => knownProject(s)?.name).join(", ") || "No properties yet"}</p>
                   <ul className="mt-2 text-sm text-charcoal/70">{c.users.map((u) => <li key={u.id} className="[overflow-wrap:anywhere]">{u.name}, {u.role}, {u.email}</li>)}</ul>
-                  <details className="mt-3"><summary className="cursor-pointer py-2 text-sm underline">Change terms or properties</summary><div className="mt-3"><CompanyForm key={JSON.stringify(c)} today={today} projects={projects(c.id)} company={{ id: c.id, name: c.name, agreement: c.agreement_date, hours: c.dispute_hours, days: c.credit_days, silence: c.silence_accepts, projects: c.projects }} /></div></details>
+                  <AgreementFile id={c.id} has={c.has_file} />
+                  <details className="mt-3"><summary className="cursor-pointer py-2 text-sm underline">Change terms or properties</summary><div className="mt-3"><CompanyForm key={JSON.stringify(c)} today={today} projects={projects(c.id)} company={{ id: c.id, name: c.name, agreement: c.agreement_date, hours: c.dispute_hours, days: c.credit_days, silence: c.silence_accepts, commission: c.commission_pct, projects: c.projects }} /></div></details>
                   <CloseCompany id={c.id} />
                 </>
               )}

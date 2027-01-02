@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Title, card, td, th } from "@/components/admin/ui";
+import { countWaitingBookings } from "@/lib/server/bookings";
 import { dashboard } from "@/lib/server/crm";
 import { countReports } from "@/lib/server/growth";
 import { countWaiting } from "@/lib/server/listings";
@@ -8,7 +9,7 @@ import { requireStaff } from "@/lib/server/staff";
 
 export default async function Dashboard() {
   await requireStaff("admin");
-  const [d, disputes, reviews, reports] = await Promise.all([dashboard(), countDisputes(), countWaiting(), countReports()]);
+  const [d, disputes, reviews, reports, bookings] = await Promise.all([dashboard(), countDisputes(), countWaiting(), countReports(), countWaitingBookings()]);
   const max = Math.max(1, ...d.sources.map((s) => s.n));
   const todo = [
     [d.missed, d.missed === 1 ? "first call missed" : "first calls missed", "missed"],
@@ -26,10 +27,11 @@ export default async function Dashboard() {
       <div className="mt-5 grid items-start gap-5 md:grid-cols-[1.6fr_1fr]">
         <section className={card}>
           <h2 className="font-serif text-xl">Needs you now</h2>
-          {todo.length || disputes || reviews || reports ? (
+          {todo.length || disputes || reviews || reports || bookings ? (
             <ul className="mt-2 divide-y divide-cement-light">
               {reviews > 0 && <li><Link prefetch={false} href="/admin/reviews" className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{reviews} {reviews === 1 ? "property" : "properties"} to review<span aria-hidden>›</span></Link></li>}
               {reports > 0 && <li><Link prefetch={false} href="/admin/property-reports" className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{reports} property {reports === 1 ? "report" : "reports"} to finish<span aria-hidden>›</span></Link></li>}
+              {bookings > 0 && <li><Link prefetch={false} href="/admin/bookings?show=waiting" className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{bookings} {bookings === 1 ? "booking" : "bookings"} to confirm<span aria-hidden>›</span></Link></li>}
               {disputes > 0 && <li><Link prefetch={false} href="/admin/builders" className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{disputes} {disputes === 1 ? "dispute" : "disputes"} to decide<span aria-hidden>›</span></Link></li>}
               {todo.map(([n, label, view]) => (
                 <li key={view}><Link prefetch={false} href={`/admin/leads?view=${view}`} className="flex justify-between py-3.5 text-sm font-semibold hover:text-terracotta-dark">{n} {label}<span aria-hidden>›</span></Link></li>

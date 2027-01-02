@@ -5,6 +5,7 @@ import { PROJECTS, getProject } from "@/lib/data";
 import { RESULTS, STAGES, isClosed, leadCode, type Result, type Stage } from "@/lib/crm";
 import { db, decrypt, encrypt, keyedHash, type Queryable } from "./pg";
 import { earn } from "./coins";
+import { bookByStaff, dropWaiting, type BookingInput } from "./bookings";
 import { builderOf, register, renewCredit } from "./registrations";
 import type { Staff } from "./staff";
 import { FIRST_CALL_MINUTES, isoDay, istDay, istMonth, workingTime } from "./time";
@@ -203,34 +204,40 @@ export interface CallInput {
   note: string;
   lostReason: string;
   next: Date | null;
-  /** agreed price in lakh, needed for a booking */
-  deal: number | null;
+  /** needed when the stage is Booked */
+  booking: BookingInput | null;
 }
 
-/** Saves a call. Returns an error message, or null when saved. */
+/** Saves a call. Returns an error message, or null when saved. A builder's buyer becomes Booked only when the builder confirms. */
 export async function recordCall(me: Staff, no: number, c: CallInput): Promise<string | null> {
   if (!RESULTS.includes(c.result as Result)) return "Choose how the call went.";
   if (!STAGES.includes(c.stage as Stage)) return "Choose a stage.";
   const closed = isClosed(c.stage);
   if (c.stage === "Lost" && c.lostReason.length < 3) return "Write why the lead was lost.";
   // An unanswered call is tried again the same day unless the BDM picks a time.
-  const next = closed ? null : (c.next ?? (c.result === "No answer" ? workingTime(120) : null));
+  let next = closed ? null : (c.next ?? (c.result === "No answer" ? workingTime(120) : null));
   if (!closed && !next) return "Pick the next date and time.";
   if (next && next < new Date()) return "The next date must be in the future.";
   return (await db()).tx(async (q) => {
     const p: unknown[] = [no];
-    const [old] = await q.query<{ stage: string; deal: number | null; project: string | null; phone_hash: string }>(`select l.stage, l.deal_lakh::float8 as deal, l.project, l.phone_hash from leads l where l.no = $1 and ${scope(me, p)} for update`, p);
+    const [old] = await q.query<{ no: number; stage: string; project: string | null; unit: string | null; created_at: Date; phone_hash: string }>(`select l.no::int as no, l.stage, l.project, l.unit, l.created_at, l.phone_hash from leads l where l.no = $1 and ${scope(me, p)} for update`, p);
     if (!old) return "This lead is not yours.";
-    if (c.stage === "Booked" && !(c.deal ?? old.deal)) return "Enter the booking price.";
+    if (old.stage === "Booked" && c.stage !== "Booked") return "This lead is booked. Ask an admin to cancel the booking first.";
+    let stage = c.stage;
+    if (c.stage === "Booked" && old.stage !== "Booked") {
+      if (!c.booking) return "Enter the booking price.";
+      const r = await bookByStaff(q, me, old, c.booking);
+      if ("error" in r) return r.error;
+      if (r.waiting) [stage, next] = ["Negotiation", new Date(+istDay(1) + 10.5 * 3600_000)];
+    }
+    if (c.stage === "Lost") await dropWaiting(q, no, c.lostReason);
     await q.query(
       `update leads set stage = $2, lost_reason = $3, next_at = $4, first_call_at = coalesce(first_call_at, now()),
-         visit_at = case when $2 = 'Visit booked' then $4 else visit_at end,
-         deal_lakh = case when $2 = 'Booked' then coalesce($5, deal_lakh) else deal_lakh end,
-         booked_at = case when $2 = 'Booked' then coalesce(booked_at, now()) end where no = $1`,
-      [no, c.stage, c.stage === "Lost" ? c.lostReason : null, next, c.deal]
+         visit_at = case when $2 = 'Visit booked' then $4 else visit_at end, deal_lakh = coalesce($5, deal_lakh) where no = $1`,
+      [no, stage, stage === "Lost" ? c.lostReason : null, next, old.stage !== "Booked" && c.stage === "Booked" ? c.booking!.price : null]
     );
     await q.query("insert into lead_events (lead_no, staff_id, type, data) values ($1,$2,'call',$3::jsonb)", [
-      no, me.id, JSON.stringify({ result: c.result, from: old.stage, to: c.stage, note: c.note || undefined, lostReason: c.stage === "Lost" ? c.lostReason : undefined, next: next?.toISOString() }),
+      no, me.id, JSON.stringify({ result: c.result, from: old.stage, to: stage, note: c.note || undefined, lostReason: c.stage === "Lost" ? c.lostReason : undefined, next: next?.toISOString() }),
     ]);
     if (c.stage === "Visited") await renewCredit(q, no);
     if (c.stage === "Visit booked" && old.project) await earn(q, "visit", old.project, old.phone_hash);

@@ -122,6 +122,7 @@ export async function ruleDispute(me: Staff, no: number, winner: string, reason:
       [no, ours ? "accepted" : "closed", reason, me.id]
     );
     if (!r) return { error: "This dispute was already decided." };
+    if (!ours) await q.query("update bookings set state = 'cancelled', cancel_reason = 'The dispute was decided for the builder', problem = null, rev = rev + 1 where lead_no = $1 and state = 'waiting'", [no]);
     await event(q, no, { what: ours ? "Dispute decided for PropGuroo" : "Dispute decided for the builder: this was already their buyer. Offer homes from other builders", note: reason }, me.id);
     await q.query("insert into activity_log (staff_id, action, record, data) values ($1,'dispute decided',$2,$3::jsonb)", [me.id, leadCode(no), JSON.stringify({ winner, reason })]);
     return { company: r.company_id };
@@ -135,7 +136,7 @@ export const renewCredit = (q: Queryable, no: number) =>
 /* ---------- Builder side: every query has the company id in it ---------- */
 
 /** Before the number is open: first name and one letter, with any digits taken out. */
-function shortName(name: string) {
+export function shortName(name: string) {
   const [first = "", ...rest] = name.replace(/[^\p{L}\p{M}\s.'-]/gu, " ").trim().split(/\s+/);
   const last = rest.at(-1);
   return [first || "Buyer", last && `${[...last][0]}.`].filter(Boolean).join(" ");
@@ -167,6 +168,9 @@ const FROM = "from registrations r join leads l on l.no = r.lead_no left join st
 export interface Enquiry extends Omit<Row, "project" | "unit" | "stage"> {
   property: string;
   unit: string | null;
+  unit_slug: string;
+  /** home types of the property */
+  units: { slug: string; label: string }[];
   price: number | null;
   /** "Closed" stands for Lost: the reason is PropGuroo's own note */
   stage: string;
@@ -174,7 +178,7 @@ export interface Enquiry extends Omit<Row, "project" | "unit" | "stage"> {
 function view(r: Row): Enquiry {
   const p = knownProject(r.project);
   const u = p?.units.find((x) => x.slug === r.unit);
-  return { ...r, name: r.opened_at ? r.name : shortName(r.name), property: p?.name ?? "Property", unit: u?.label ?? null, price: u?.priceLakh ?? null, stage: r.stage === "Lost" ? "Closed" : r.stage };
+  return { ...r, name: r.opened_at ? r.name : shortName(r.name), property: p?.name ?? "Property", unit: u?.label ?? null, unit_slug: u?.slug ?? "", units: p?.units.map((x) => ({ slug: x.slug, label: x.label })) ?? [], price: u?.priceLakh ?? null, stage: r.stage === "Lost" ? "Closed" : r.stage };
 }
 
 export async function listEnquiries(b: Builder): Promise<Enquiry[]> {
@@ -266,7 +270,7 @@ export async function readProof(me: Staff, no: number) {
   return { name: `proof-${leadCode(no)}${path.extname(r.proof_file)}`, bytes: await fs.readFile(path.join(PROOFS, path.basename(r.proof_file))) };
 }
 
-/* ---------- Visits, bookings ---------- */
+/* ---------- Visits. Bookings are in bookings.ts ---------- */
 
 export async function builderVisits(b: Builder) {
   const rows = await (await db()).query<Row>(
@@ -293,9 +297,7 @@ export async function suggestVisit(b: Builder, no: number, at: Date | null): Pro
     return null;
   });
 }
-export async function builderBookings(b: Builder) {
-  return (await (await db()).query<Row>(`select ${COLS} ${FROM} where r.company_id = $1 and r.status = 'accepted' and l.stage = 'Booked' order by l.booked_at desc limit 200`, [b.company_id])).map(view);
-}
+
 /* ---------- Email alerts. They never contain the buyer's number. WhatsApp joins when its key is connected. ---------- */
 
 export async function mailBuilder(companyId: string, subject: string, text: string) {

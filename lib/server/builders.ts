@@ -1,13 +1,17 @@
 /** Builder companies, their people and their login. Everything a builder reads is limited to builder.company_id. */
 
 import crypto from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { PROJECTS } from "@/lib/data";
+import { MAX_AGREEMENT_MB } from "@/lib/booking";
 import { makeCode, useCode } from "./codes";
 import { welcome } from "./coins";
-import { db } from "./pg";
+import { DATA_DIR, db } from "./pg";
+import { fileType } from "./registrations";
 import type { Staff } from "./staff";
 
 export interface Builder {
@@ -83,6 +87,9 @@ export interface Company {
   dispute_hours: number;
   credit_days: number;
   silence_accepts: boolean;
+  /** % of the price */
+  commission_pct: number | null;
+  has_file: boolean;
   projects: string[];
   waiting: number;
   users: { id: string; name: string; email: string; role: "owner" | "member" }[];
@@ -90,7 +97,7 @@ export interface Company {
 
 export async function listCompanies(): Promise<Company[]> {
   return (await db()).query<Company>(
-    `select c.id, c.name, c.active, to_char(c.agreement_date, 'YYYY-MM-DD') as agreement_date, c.dispute_hours, c.credit_days, c.silence_accepts,
+    `select c.id, c.name, c.active, to_char(c.agreement_date, 'YYYY-MM-DD') as agreement_date, c.dispute_hours, c.credit_days, c.silence_accepts, c.commission_pct::float8 as commission_pct, c.agreement_file is not null as has_file,
        coalesce((select jsonb_agg(p.project order by p.project) from property_builders p where p.company_id = c.id), '[]') as projects,
        (select count(*) from registrations r where r.company_id = c.id and r.status = 'waiting')::int as waiting,
        coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'name', u.name, 'email', u.email, 'role', u.role) order by u.role desc, u.name) from builder_users u where u.company_id = c.id and u.active), '[]') as users
@@ -110,6 +117,8 @@ export interface CompanyInput {
   hours: number;
   days: number;
   silence: boolean;
+  /** % of the price, or null when the agreement says something else */
+  commission: number | null;
   projects: string[];
   ownerName: string;
   ownerEmail: string;
@@ -120,15 +129,16 @@ export async function saveCompany(me: Staff, c: CompanyInput): Promise<string | 
   if (!/^20\d\d-\d\d-\d\d$/.test(c.agreement) || Number.isNaN(Date.parse(c.agreement))) return "Enter the date of the signed agreement.";
   if (!Number.isInteger(c.hours) || c.hours < 1 || c.hours > 720) return "The time to answer must be 1 to 720 hours.";
   if (!Number.isInteger(c.days) || c.days < 1 || c.days > 730) return "The credit must be 1 to 730 days.";
+  if (c.commission != null && !(c.commission > 0 && c.commission <= 25)) return "The commission must be between 0 and 25%, or empty.";
   if (c.id && !UUID.test(c.id)) return "Unknown company.";
   if (!c.id && (c.ownerName.length < 2 || !EMAIL.test(c.ownerEmail))) return "Enter the owner's name and a valid email.";
   const projects = [...new Set(c.projects)].filter((s) => PROJECTS.some((p) => p.slug === s));
   try {
     return await (await db()).tx(async (q) => {
-      const terms = [c.name, c.agreement, c.hours, c.days, c.silence];
+      const terms = [c.name, c.agreement, c.hours, c.days, c.silence, c.commission ?? null];
       const [row] = c.id
-        ? await q.query<{ id: string }>("update builder_companies set name = $1, agreement_date = $2::date, dispute_hours = $3, credit_days = $4, silence_accepts = $5 where id = $6 and active returning id", [...terms, c.id])
-        : await q.query<{ id: string }>("insert into builder_companies (name, agreement_date, dispute_hours, credit_days, silence_accepts) values ($1,$2::date,$3,$4,$5) returning id", terms);
+        ? await q.query<{ id: string }>("update builder_companies set name = $1, agreement_date = $2::date, dispute_hours = $3, credit_days = $4, silence_accepts = $5, commission_pct = $6 where id = $7 and active returning id", [...terms, c.id])
+        : await q.query<{ id: string }>("insert into builder_companies (name, agreement_date, dispute_hours, credit_days, silence_accepts, commission_pct) values ($1,$2::date,$3,$4,$5,$6) returning id", terms);
       if (!row) return "This company is closed.";
       if (!c.id) await q.query("insert into builder_users (company_id, name, email, role) values ($1,$2,$3,'owner')", [row.id, c.ownerName, c.ownerEmail]);
       if (!c.id) await welcome(q, row.id);
@@ -138,7 +148,7 @@ export async function saveCompany(me: Staff, c: CompanyInput): Promise<string | 
         const [ok] = await q.query("insert into property_builders (project, company_id) values ($1,$2) on conflict do nothing returning project", [p, row.id]);
         if (!ok) throw new Taken(p);
       }
-      await q.query("insert into activity_log (staff_id, action, record, data) values ($1,'builder saved',$2,$3::jsonb)", [me.id, row.id, JSON.stringify({ name: c.name, agreement: c.agreement, hours: c.hours, days: c.days, silence: c.silence, projects })]);
+      await q.query("insert into activity_log (staff_id, action, record, data) values ($1,'builder saved',$2,$3::jsonb)", [me.id, row.id, JSON.stringify({ name: c.name, agreement: c.agreement, hours: c.hours, days: c.days, silence: c.silence, commission: c.commission, projects })]);
       return null;
     });
   } catch (e) {
@@ -148,6 +158,51 @@ export async function saveCompany(me: Staff, c: CompanyInput): Promise<string | 
   }
 }
 class Taken extends Error {}
+
+/* The signed agreement. An older file stays on disk, because its terms may still count for older bookings. */
+
+const AGREEMENTS = path.join(DATA_DIR, "agreements");
+export async function saveAgreement(me: Staff, id: string, file: Buffer): Promise<string | null> {
+  if (!UUID.test(id)) return "Unknown company.";
+  const type = fileType(file);
+  if (!type) return "The agreement must be a PDF, JPG or PNG file.";
+  if (file.length > MAX_AGREEMENT_MB * 1024 * 1024) return `The agreement is larger than ${MAX_AGREEMENT_MB} MB.`;
+  const name = `${crypto.randomUUID()}.${type}`;
+  const full = path.join(AGREEMENTS, name);
+  await fs.mkdir(AGREEMENTS, { recursive: true });
+  await fs.writeFile(full, file, { flag: "wx", mode: 0o600 });
+  let saved = false;
+  try {
+    return await (await db()).tx(async (q) => {
+      const [old] = await q.query<{ agreement_file: string | null }>("select agreement_file from builder_companies where id = $1 and active for update", [id]);
+      if (!old) return "This company is closed.";
+      await q.query("update builder_companies set agreement_file = $2 where id = $1", [id, name]);
+      await q.query("insert into activity_log (staff_id, action, record, data) values ($1,'agreement uploaded',$2,$3::jsonb)", [me.id, id, JSON.stringify({ file: name, before: old.agreement_file })]);
+      saved = true;
+      return null;
+    });
+  } catch (e) {
+    saved = false;
+    throw e;
+  } finally {
+    if (!saved) await fs.unlink(full).catch(() => undefined);
+  }
+}
+/** `by` is logged. A builder passes their own company id, never one from the address. */
+export async function readAgreement(by: { staff?: string; builder?: string }, id: string) {
+  if (!UUID.test(id)) return null;
+  const d = await db();
+  const [c] = await d.query<{ agreement_file: string | null }>("select agreement_file from builder_companies where id = $1", [id]);
+  if (!c?.agreement_file) return null;
+  const bytes = await fs.readFile(path.join(AGREEMENTS, path.basename(c.agreement_file)));
+  await d.query("insert into activity_log (staff_id, builder_user_id, action, record) values ($1,$2,'agreement viewed',$3)", [by.staff ?? null, by.builder ?? null, id]);
+  return { name: `agreement${path.extname(c.agreement_file)}`, bytes };
+}
+/** Own terms, for the builder's screens. */
+export async function termsOf(b: Builder) {
+  const [c] = await (await db()).query<{ pct: number | null; has_file: boolean }>("select commission_pct::float8 as pct, agreement_file is not null as has_file from builder_companies where id = $1", [b.company_id]);
+  return c;
+}
 
 /** Ends every login of the company. Its enquiries and credit records stay. */
 export async function closeCompany(me: Staff, id: string): Promise<string | null> {

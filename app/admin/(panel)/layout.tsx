@@ -2,7 +2,7 @@ import Nav, { type NavItems } from "@/components/admin/Nav";
 import { logoutAction } from "@/app/admin/actions";
 import { requireStaff } from "@/lib/server/staff";
 
-const ADMIN: NavItems = [["/admin", "Dashboard"], ["/admin/leads", "Leads"], ["/admin/pipeline", "Pipeline"], ["/admin/reports", "Reports"], ["/admin/reviews", "Reviews"], ["/admin/properties", "Properties"], ["/admin/property-reports", "Property reports"], ["/admin/builders", "Builders"], ["/admin/coins", "Coins"], ["/admin/upload", "Upload"], ["/admin/team", "Team"], ["/admin/exports", "Exports"], ["/admin/keys", "API keys"]];
+const ADMIN: NavItems = [["/admin", "Dashboard"], ["/admin/leads", "Leads"], ["/admin/pipeline", "Pipeline"], ["/admin/bookings", "Bookings"], ["/admin/reports", "Reports"], ["/admin/reviews", "Reviews"], ["/admin/properties", "Properties"], ["/admin/property-reports", "Property reports"], ["/admin/builders", "Builders"], ["/admin/coins", "Coins"], ["/admin/upload", "Upload"], ["/admin/team", "Team"], ["/admin/exports", "Exports"], ["/admin/keys", "API keys"]];
 const BDM: NavItems = [["/admin/today", "Today"], ["/admin/pipeline", "Pipeline"], ["/admin/leads", "Leads"], ["/admin/reviews", "Reviews"]];
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {

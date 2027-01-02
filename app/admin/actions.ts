@@ -12,6 +12,7 @@ import { mailReady, sendWith, serverMail, toMail } from "@/lib/server/leadMail";
 import { cleanEmail, issueCode, requireStaff, signIn, signOut } from "@/lib/server/staff";
 import { readTable } from "@/lib/server/sheet";
 import { closeCompany, saveCompany } from "@/lib/server/builders";
+import { bookingOf, cancelBooking, confirmForBuilder, setCommission } from "@/lib/server/bookings";
 import { correct, saveAmounts } from "@/lib/server/coins";
 import { RULES } from "@/lib/coins";
 import { approveReport, askAgain, draftReport, failReport, markSent, reopenReport, saveReport } from "@/lib/server/growth";
@@ -76,8 +77,14 @@ export async function callAction(_: { error?: string; saved?: boolean }, f: Form
   const time = text(f, "time", 5);
   const next = date || time ? fromIst(date, time) : null;
   if ((date || time) && !next) return { error: "Pick both a date and a time." };
-  const error = await recordCall(me, no, { result: text(f, "result", 20), stage: text(f, "stage", 20), note: text(f, "note"), lostReason: text(f, "lostReason", 200), next, deal: lakh(f, "deal") });
+  const error = await recordCall(me, no, { result: text(f, "result", 20), stage: text(f, "stage", 20), note: text(f, "note"), lostReason: text(f, "lostReason", 200), next,
+    booking: { unit: text(f, "unit", 80), home: text(f, "home", 120), price: lakh(f, "deal"), date: text(f, "booked", 10) } });
   if (error) return { error };
+  if (f.get("stage") === "Booked")
+    after(async () => {
+      const k = await bookingOf(no);
+      if (k?.state === "waiting" && k.company_id) await mailBuilder(k.company_id, `Booking to confirm: PG-${no}`, `PropGuroo recorded a booking for lead PG-${no}. Please check the home, price and date, and confirm it under Visits and bookings.`);
+    });
   revalidatePath("/admin", "layout");
   return { saved: true };
 }
@@ -231,11 +238,39 @@ export interface FormState {
 export async function companyAction(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireStaff("admin");
   const error = await saveCompany(me, {
-    id: text(f, "id", 36), name: text(f, "name", 120), agreement: text(f, "agreement", 10), hours: Number(text(f, "hours", 5)), days: Number(text(f, "days", 5)), silence: f.get("silence") === "yes",
+    id: text(f, "id", 36), name: text(f, "name", 120), agreement: text(f, "agreement", 10), hours: Number(text(f, "hours", 5)), days: Number(text(f, "days", 5)), silence: f.get("silence") === "yes", commission: text(f, "commission", 6) ? Number(text(f, "commission", 6)) : null,
     projects: f.getAll("projects").map(String), ownerName: text(f, "ownerName", 80), ownerEmail: cleanEmail(f.get("ownerEmail")),
   });
   if (error) return { error };
   revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+export async function bookingAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const no = Number(f.get("no"));
+  if (!Number.isSafeInteger(no)) return { error: "Unknown booking." };
+  const why = text(f, "why", 300);
+  if (f.get("step") === "cancel") {
+    const r = await cancelBooking(me, no, why);
+    if ("error" in r) return r;
+    const company = r.company;
+    if (company) after(() => mailBuilder(company, `Booking cancelled: PG-${no}`, `The booking for lead PG-${no} was cancelled.`));
+  } else {
+    const error = await confirmForBuilder(me, no, Number(f.get("rev")), why);
+    if (error) return { error };
+  }
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+export async function commissionAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const no = Number(f.get("no"));
+  if (!Number.isSafeInteger(no)) return { error: "Unknown booking." };
+  const error = await setCommission(me, no, text(f, "step", 20), { amount: Number(text(f, "amount", 15).replace(/[,₹\s]/g, "") || NaN), date: text(f, "date", 10) });
+  if (error) return { error };
+  revalidatePath("/admin/bookings");
   return { saved: true };
 }
 

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Title, button, card } from "@/components/admin/ui";
+import { RecordBooking } from "@/components/builder/BookingForms";
 import { AnswerForms } from "@/components/builder/Forms";
 import { STAGES, leadCode } from "@/lib/crm";
 import { formatPrice } from "@/lib/data";
+import { bookingsOf } from "@/lib/server/bookings";
 import { requireBuilder } from "@/lib/server/builders";
 import { listEnquiries, openEnquiry, type Enquiry } from "@/lib/server/registrations";
 import { fmt, isoDay } from "@/lib/server/time";
@@ -28,6 +30,7 @@ export default async function Enquiries({ searchParams }: { searchParams: Promis
   const no = typeof open === "string" && /^\d{1,9}$/.test(open) ? Number(open) : (waiting[0] ?? list[0])?.no;
   const found = no ? await openEnquiry(b, no) : null;
   const e = found?.e;
+  const booking = found?.phone ? (await bookingsOf(b)).find((k) => k.no === no) : undefined;
   return (
     <>
       <Title sub={waiting.length ? `${waiting.length} ${waiting.length === 1 ? "is" : "are"} waiting for your answer` : "Nothing is waiting for your answer"}>Enquiries</Title>
@@ -81,6 +84,8 @@ export default async function Enquiries({ searchParams }: { searchParams: Promis
                   </ol>
                 </>
               )}
+              {booking ? <p className="mt-5 text-sm">{booking.state === "confirmed" ? `Booked: ${booking.homeWords}.` : "PropGuroo recorded a booking."} <Link href="/builder/visits" className="font-semibold underline">{booking.state === "confirmed" ? "See bookings" : "Check and confirm it"}</Link></p>
+                : found.phone && <RecordBooking key={e.no} no={e.no} today={isoDay(new Date())} start={{ units: e.units, unit: e.unit_slug, home: "", price: "", date: isoDay(new Date()) }} />}
             </section>
           ) : <p className={`${card} text-sm text-charcoal/70`}>This enquiry was not found.</p>}
         </div>

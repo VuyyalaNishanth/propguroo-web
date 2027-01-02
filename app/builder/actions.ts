@@ -10,6 +10,7 @@ import { draftReport, orderReport } from "@/lib/server/growth";
 import { cleanPhone } from "@/lib/server/crm";
 import { PAPERS, reportCode } from "@/lib/report";
 import { addMember, builderSignIn, builderSignOut, issueBuilderCode, removeMember, requireBuilder } from "@/lib/server/builders";
+import { bookByBuilder, confirmBooking, questionBooking } from "@/lib/server/bookings";
 import { sendCode } from "@/lib/server/codes";
 import { mailReady, sendMail } from "@/lib/server/leadMail";
 import { createListing, discardDraft, saveDraft, setUnitsLeft, submitListing } from "@/lib/server/listings";
@@ -62,6 +63,35 @@ export async function visitAction(_: FormState, f: FormData): Promise<FormState>
   if (!Number.isSafeInteger(no) || Number.isNaN(+at)) return { error: "Unknown visit." };
   const error = f.get("do") === "suggest" ? await suggestVisit(b, no, fromIst(text(f, "date", 10), text(f, "time", 5))) : await confirmVisit(b, no, at);
   if (error) return { error };
+  revalidatePath("/builder", "layout");
+  return { saved: true };
+}
+
+const tellTeam = (subject: string, body: string) =>
+  after(async () => {
+    if (await mailReady()) await sendMail({ subject, text: body }).catch((e) => console.error("[builder] booking email failed", (e as Error).message));
+  });
+
+export async function answerBookingAction(_: FormState, f: FormData): Promise<FormState> {
+  const b = await requireBuilder();
+  const [no, rev] = [Number(f.get("no")), Number(f.get("rev"))];
+  if (!Number.isSafeInteger(no) || !Number.isSafeInteger(rev)) return { error: "Unknown booking." };
+  const wrong = f.get("do") === "question";
+  const error = wrong ? await questionBooking(b, no, rev, text(f, "note", 500)) : await confirmBooking(b, no, rev);
+  if (error) return { error };
+  tellTeam(wrong ? `Booking to correct: PG-${no}` : `Booking confirmed: PG-${no}`, `${b.company} ${wrong ? "says the booking is not right" : "confirmed the booking"}. See Bookings in the admin panel.`);
+  revalidatePath("/builder", "layout");
+  return { saved: true };
+}
+
+export async function recordBookingAction(_: FormState, f: FormData): Promise<FormState> {
+  const b = await requireBuilder();
+  const no = Number(f.get("no"));
+  if (!Number.isSafeInteger(no)) return { error: "Unknown enquiry." };
+  const price = Number(text(f, "deal", 12).replace(/,/g, ""));
+  const error = await bookByBuilder(b, no, { unit: text(f, "unit", 80), home: text(f, "home", 30), price: price > 0 && price <= 100_000 ? Math.round(price * 100) / 100 : null, date: text(f, "booked", 10) });
+  if (error) return { error };
+  tellTeam(`Booking recorded: PG-${no}`, `${b.company} recorded a booking. See Bookings in the admin panel.`);
   revalidatePath("/builder", "layout");
   return { saved: true };
 }

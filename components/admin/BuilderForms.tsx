@@ -27,11 +27,12 @@ export interface CompanyValues {
   hours: number;
   days: number;
   silence: boolean;
+  commission: number | null;
   projects: string[];
 }
 export function CompanyForm({ company, projects, today }: { company?: CompanyValues; projects: { slug: string; name: string; takenBy: string | null }[]; today: string }) {
   const [s, act, busy] = useActionState<FormState, FormData>(companyAction, {});
-  const [v, setV] = useState({ name: company?.name ?? "", agreement: company?.agreement ?? "", hours: String(company?.hours ?? 48), days: String(company?.days ?? 90), ownerName: "", ownerEmail: "" });
+  const [v, setV] = useState({ name: company?.name ?? "", agreement: company?.agreement ?? "", hours: String(company?.hours ?? 48), days: String(company?.days ?? 90), commission: company?.commission?.toString() ?? "", ownerName: "", ownerEmail: "" });
   const [silence, setSilence] = useState(company?.silence ?? false);
   const [own, setOwn] = useState(company?.projects ?? []);
   const field = (k: keyof typeof v, label: string, extra: object = {}) => <label className="block text-sm font-medium">{label}<input name={k} required value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className={`${input} mt-1`} {...extra} /></label>;
@@ -45,6 +46,7 @@ export function CompanyForm({ company, projects, today }: { company?: CompanyVal
         {!company && field("ownerEmail", "Owner's email", { type: "email" })}
         {field("hours", "Hours to accept or dispute", { inputMode: "numeric", pattern: "[0-9]+" })}
         {field("days", "Days our credit lasts", { inputMode: "numeric", pattern: "[0-9]+" })}
+        {field("commission", "Commission, % of the price (optional)", { inputMode: "decimal", pattern: "[0-9]+([.][0-9]{1,2})?", required: false, placeholder: "2" })}
       </div>
       <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="silence" value="yes" checked={silence} onChange={(e) => setSilence(e.target.checked)} className="mt-0.5 size-4 accent-terracotta" />The signed agreement says no answer in time counts as accepted</label>
       <fieldset>
