@@ -321,7 +321,7 @@ export const liveListings = (): Live => g.__pgLive ?? { list: [], down: [] };
 arrange();
 
 /** Server only: names for the staff and builder screens, which also show drafts and properties that were taken down. */
-export type Known = Pick<Project, "name" | "locality" | "builder" | "units">;
+export type Known = Pick<Project, "name" | "locality" | "builder" | "units" | "rera" | "status" | "possession">;
 export const rememberListings = (all: Map<string, Known>) => void (g.__pgKnown = all);
 export const knownProject = (slug: string): Known | undefined => getProject(slug) ?? g.__pgKnown?.get(slug) ?? sample(slug);
 

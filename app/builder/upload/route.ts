@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const file = f.get("file");
     const kind = String(f.get("kind") ?? "");
     if (!(file instanceof File) || !file.size) return fail("no file received", 400);
-    if (kind !== "document" && file.size > MAX_PHOTO_MB * 1024 * 1024) return fail(`larger than ${MAX_PHOTO_MB} MB`, 413);
+    if (kind !== "document" && kind !== "paper" && file.size > MAX_PHOTO_MB * 1024 * 1024) return fail(`larger than ${MAX_PHOTO_MB} MB`, 413);
     const r = await addListingFile(b, String(f.get("slug") ?? ""), kind, file.name, Buffer.from(await file.arrayBuffer()));
     return "error" in r ? fail(r.error, 400) : NextResponse.json(r);
   } catch (e) {

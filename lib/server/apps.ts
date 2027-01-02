@@ -70,7 +70,7 @@ export const APPS: App[] = [
     fields: [{ key: "key", label: "Webhook key", secret: true, hint: "The same key you type in the Google lead form", pattern: TOKEN }],
   },
   {
-    id: "claude", name: "Claude", use: "First draft of property reports", live: false,
+    id: "claude", name: "Claude", use: "First draft of property reports", live: true,
     fields: [{ key: "key", label: "API key", secret: true, hint: "Starts with sk-ant-", pattern: /^sk-ant-\S{10,}$/ }],
   },
 ];

@@ -108,16 +108,28 @@ export async function reviewCoins(phone: string, project: string, on: boolean) {
 
 const propertyRef = (b: Builder, slug: string) => `property:${b.company_id}:${slug}`;
 
-/** Call inside the transaction, before anything else is written. Returns an error message, or null when it is paid. */
-export async function payForProperty(q: Queryable, b: Builder, slug: string): Promise<string | null> {
-  const ref = propertyRef(b, slug);
+async function spend(q: Queryable, b: Builder, kind: "property" | "report", slug: string, ref: string, what: string): Promise<string | null> {
   await lock(q, b.company_id);
-  const cost = (await amounts(q)).property;
+  const cost = (await amounts(q))[kind];
   if (!cost || (await sumOf(q, ref))) return null;
   const has = await balanceOf(q, b.company_id);
-  if (has < cost) return `Adding a property costs ${coins(cost)} and your company has ${coins(has)}. Your draft is saved. Please ask PropGuroo for more coins.`;
-  await write(q, { company: b.company_id, kind: "property", amount: -cost, ref, project: slug, builder: b.id });
+  if (has < cost) return `${what} costs ${coins(cost)} and your company has ${coins(has)}. Please ask PropGuroo for more coins.`;
+  await write(q, { company: b.company_id, kind, amount: -cost, ref, project: slug, builder: b.id });
   return null;
+}
+/** Call inside the transaction, before anything else is written. Returns an error message, or null when it is paid. */
+export const payForProperty = (q: Queryable, b: Builder, slug: string) => spend(q, b, "property", slug, propertyRef(b, slug), "Adding a property");
+export const payForReport = (q: Queryable, b: Builder, slug: string, report: string) => spend(q, b, "report", slug, `report:${report}`, "A property report");
+/** Gives back exactly what was paid for this report, once. */
+export async function returnReportCoins(q: Queryable, company: string, slug: string, report: string, staff: string) {
+  const ref = `report:${report}`;
+  await lock(q, company);
+  const paid = -(await sumOf(q, ref));
+  if (paid > 0) await write(q, { company, kind: "report", amount: paid, ref, project: slug, staff });
+}
+export async function reportCost(b: Builder) {
+  const d = await db();
+  return { cost: (await amounts(d)).report, balance: await balanceOf(d, b.company_id) };
 }
 
 /** What sending this new property costs now: 0 when it was already paid. */
@@ -176,7 +188,7 @@ export interface CompanyCoins {
 export async function allCoins() {
   return (await db()).query<CompanyCoins>(
     `select c.id, c.name, c.active, coalesce(sum(e.amount), 0)::int as balance,
-       coalesce(sum(e.amount) filter (where e.kind <> 'property'), 0)::int as earned, coalesce(-sum(e.amount) filter (where e.kind = 'property'), 0)::int as spent
+       coalesce(sum(e.amount) filter (where e.kind not in ('property','report')), 0)::int as earned, coalesce(-sum(e.amount) filter (where e.kind in ('property','report')), 0)::int as spent
      from builder_companies c left join coin_entries e on e.company_id = c.id group by c.id order by c.active desc, c.name`
   );
 }

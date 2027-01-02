@@ -14,6 +14,8 @@ import { readTable } from "@/lib/server/sheet";
 import { closeCompany, saveCompany } from "@/lib/server/builders";
 import { correct, saveAmounts } from "@/lib/server/coins";
 import { RULES } from "@/lib/coins";
+import { approveReport, askAgain, draftReport, failReport, markSent, reopenReport, saveReport } from "@/lib/server/growth";
+import { testKey } from "@/lib/server/reportDraft";
 import { sendCode } from "@/lib/server/codes";
 import { tooMany } from "@/lib/server/limit";
 import { enquiryMail, mailBuilder, ruleDispute, shareLead } from "@/lib/server/registrations";
@@ -203,7 +205,7 @@ export async function saveKeyAction(_: KeyState, f: FormData): Promise<KeyState>
       return "Could not send through this mail server. Check the server name and port. Nothing was saved.";
     }
   };
-  const error = await saveApp(me, id, given, id === "email" ? test : undefined);
+  const error = await saveApp(me, id, given, id === "email" ? test : id === "claude" ? (v) => testKey(v.key) : undefined);
   if (error) return { error };
   revalidatePath("/admin/keys");
   return { done: id === "email" ? `Saved. A test email was sent to ${me.email}.` : "Saved." };
@@ -289,6 +291,47 @@ export async function coinCorrectionAction(_: FormState, f: FormData): Promise<F
   if (error) return { error };
   revalidatePath("/admin", "layout");
   return { saved: true };
+}
+
+/* ---------- Property reports ---------- */
+
+export async function saveReportAction(id: string, rev: number, content: unknown): Promise<{ error: string } | { rev: number }> {
+  const me = await requireStaff("admin");
+  if (typeof id !== "string" || !Number.isSafeInteger(rev)) return { error: "Unknown report." };
+  const r = await saveReport(me, id, rev, content);
+  if (!("error" in r)) revalidatePath("/admin/property-reports", "layout");
+  return r;
+}
+
+export async function approveReportAction(id: string, rev: number, checked: boolean): Promise<{ error?: string }> {
+  const me = await requireStaff("admin");
+  if (typeof id !== "string" || !Number.isSafeInteger(rev)) return { error: "Unknown report." };
+  const r = await approveReport(me, id, rev, checked === true);
+  if ("error" in r) return { error: r.error };
+  after(() => mailBuilder(r.company, `Your property report for ${r.name} is ready`, `The PropGuroo team checked the growth report for ${r.name}. You can download the PDF in the builder portal, under Reports.`));
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+/** do: again = ask Claude for a new draft, reopen = correct after approval, sent = sent on WhatsApp, fail = cannot be made */
+export async function reportStepAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const id = text(f, "id", 36);
+  const step = f.get("do");
+  let error: string | null = "Unknown step.";
+  if (step === "again") {
+    error = await askAgain(me, id);
+    if (!error) after(() => draftReport(id));
+  } else if (step === "reopen") error = await reopenReport(me, id);
+  else if (step === "sent") error = await markSent(me, id);
+  else if (step === "fail") {
+    const reason = text(f, "reason", 300);
+    const r = await failReport(me, id, reason);
+    error = "error" in r ? r.error : null;
+    if (!("error" in r)) after(() => mailBuilder(r.company, `We could not make the report for ${r.name}`, `The property report for ${r.name} could not be made, so your coins are back in your balance.\nReason: ${reason}`));
+  }
+  revalidatePath("/admin", "layout");
+  return error ? { error } : { saved: true };
 }
 
 /* ---------- Property reviews ---------- */

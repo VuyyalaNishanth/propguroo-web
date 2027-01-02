@@ -213,6 +213,31 @@ create table if not exists listing_versions (
   at timestamptz not null default now()
 );
 create index if not exists listing_versions_slug on listing_versions (slug, at);
+-- property reports. The content is what the PDF shows; the hints are Claude's notes for the team
+create table if not exists property_reports (
+  id uuid primary key,
+  no bigint generated always as identity (start with 101) unique,
+  company_id uuid not null references builder_companies(id),
+  builder_user_id uuid not null references builder_users(id),
+  project text not null,
+  about jsonb not null,
+  phone_enc text not null,
+  papers jsonb not null,
+  state text not null default 'drafting' check (state in ('drafting','checking','ready','failed')),
+  run uuid,
+  run_at timestamptz,
+  draft_error text,
+  content jsonb not null,
+  hints jsonb,
+  rev int not null default 0,
+  approved_at timestamptz,
+  approved_by uuid references staff(id),
+  sent_at timestamptz,
+  sent_by uuid references staff(id),
+  fail_reason text,
+  created_at timestamptz not null default now()
+);
+create index if not exists property_reports_company on property_reports (company_id, no);
 -- builder coins: the balance is the sum of the entries. Amounts that admin never changed are in lib/coins.ts
 create table if not exists coin_rules (
   kind text primary key,

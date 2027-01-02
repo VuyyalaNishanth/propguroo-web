@@ -2,7 +2,7 @@ import { builderLogoutAction } from "@/app/builder/actions";
 import Nav, { type NavItems } from "@/components/admin/Nav";
 import { requireBuilder } from "@/lib/server/builders";
 
-const ITEMS: NavItems = [["/builder", "Enquiries"], ["/builder/properties", "Properties"], ["/builder/visits", "Visits"], ["/builder/coins", "Coins"]];
+const ITEMS: NavItems = [["/builder", "Enquiries"], ["/builder/properties", "Properties"], ["/builder/visits", "Visits"], ["/builder/reports", "Reports"], ["/builder/coins", "Coins"]];
 
 export default async function BuilderPanel({ children }: { children: React.ReactNode }) {
   const b = await requireBuilder();

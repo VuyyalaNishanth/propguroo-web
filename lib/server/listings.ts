@@ -241,12 +241,14 @@ export async function setUnitsLeft(b: Builder, slug: string, unit: string, n: nu
 const DOC_DIR = path.join(DATA_DIR, "documents");
 const MAX_FILES = 400;
 /** Photos and floor plans are pictures for buyers. Documents are kept apart and only the builder and staff can open them. */
-export async function addListingFile(b: Builder, slug: string, kind: string, name: string, bytes: Buffer): Promise<{ error: string } | { id: string; name: string }> {
+/** A "paper" is a document for a property report: it may be added while the property itself is in review. */
+export async function addListingFile(b: Builder, slug: string, as: string, name: string, bytes: Buffer): Promise<{ error: string } | { id: string; name: string }> {
+  const kind = as === "paper" ? "document" : as;
   if (kind !== "photo" && kind !== "plan" && kind !== "document") return { error: "unknown kind of file" };
   // Before the picture is processed, because that is heavy work.
   const [mine] = await (await db()).query<{ state: State | null; n: number }>("select l.state, (select count(*) from listing_files f where f.slug = p.project)::int as n from property_builders p left join listings l on l.slug = p.project where p.project = $1 and p.company_id = $2", [slug, b.company_id]);
   if (!mine) return { error: "this property was not found" };
-  if (mine.state === "review") return { error: "this property is in review" };
+  if (mine.state === "review" && as !== "paper") return { error: "this property is in review" };
   if (mine.n >= MAX_FILES) return { error: "this property has too many files. Please ask PropGuroo" };
   let file: { id: string; file: string };
   let ext = "webp";
@@ -453,4 +455,11 @@ export async function putBack(me: Staff, slug: string): Promise<{ error: string 
 /** For the admin list: on the site, or taken down. */
 export async function downListings(): Promise<Map<string, string>> {
   return new Map((await (await db()).query<{ slug: string; down_reason: string }>("select slug, down_reason from listings where down_reason is not null")).map((r) => [r.slug, r.down_reason]));
+}
+
+/** For Claude's draft of a property report only. */
+export async function readPaper(id: string) {
+  const [f] = await (await db()).query<{ ext: string }>("select ext from listing_files where id = $1 and kind = 'document'", [id]);
+  if (!f) throw new Error("paper not found");
+  return { name: `paper.${f.ext}`, bytes: await fs.readFile(path.join(DOC_DIR, `${id}.${f.ext}`)) };
 }

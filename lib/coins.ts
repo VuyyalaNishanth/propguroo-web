@@ -3,6 +3,7 @@
 export const RULES = {
   signup: { label: "Join PropGuroo", note: "One time, for each company", amount: 500, spend: false },
   property: { label: "Add a property", note: "When you send it for review the first time. Corrections and later changes are free", amount: 10, spend: true },
+  report: { label: "Make a property report", note: "Comes back if the report cannot be made", amount: 20, spend: true },
   like: { label: "A buyer likes your property", note: "Taken back if the buyer removes the like", amount: 1, spend: false },
   review: { label: "A buyer reviews your property", note: "Taken back if the buyer deletes the review", amount: 5, spend: false },
   visit: { label: "A buyer books a visit", note: "When PropGuroo confirms the visit with the buyer", amount: 5, spend: false },
@@ -19,6 +20,7 @@ export function movement(m: { kind: string; amount: number; note: string | null 
   const back = m.amount < 0;
   if (m.kind === "signup") return "Welcome to PropGuroo";
   if (m.kind === "property") return `Property added${at}`;
+  if (m.kind === "report") return `${back ? "Property report" : "Report not made, coins returned"}${at}`;
   if (m.kind === "like") return `${back ? "Likes removed" : "Buyer likes"}${at}`;
   if (m.kind === "review") return `${back ? "Review deleted" : "Buyer review"}${at}`;
   if (m.kind === "visit") return `Visit booked${at}`;

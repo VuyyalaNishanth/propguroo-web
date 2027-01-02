@@ -6,6 +6,9 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { FormState, LoginState } from "@/app/admin/actions";
+import { draftReport, orderReport } from "@/lib/server/growth";
+import { cleanPhone } from "@/lib/server/crm";
+import { PAPERS, reportCode } from "@/lib/report";
 import { addMember, builderSignIn, builderSignOut, issueBuilderCode, removeMember, requireBuilder } from "@/lib/server/builders";
 import { sendCode } from "@/lib/server/codes";
 import { mailReady, sendMail } from "@/lib/server/leadMail";
@@ -122,6 +125,21 @@ export async function unitsLeftAction(_: FormState, f: FormData): Promise<FormSt
   const n = text(f, "left", 7);
   const error = await setUnitsLeft(b, text(f, "slug", 80), text(f, "unit", 80), /^\d+$/.test(n) ? Number(n) : NaN);
   if (error) return { error };
+  revalidatePath("/builder", "layout");
+  return { saved: true };
+}
+
+export async function reportAction(_: FormState, f: FormData): Promise<FormState> {
+  const b = await requireBuilder();
+  const id = text(f, "id", 36);
+  const papers = Object.fromEntries(PAPERS.map(({ kind }) => [kind, text(f, `paper.${kind}`, 36)]));
+  const r = await orderReport(b, { id, slug: text(f, "slug", 80), phone: cleanPhone(text(f, "phone", 20)), papers });
+  if ("error" in r) return { error: r.error };
+  if (r.fresh)
+    after(async () => {
+      await draftReport(id);
+      if (await mailReady()) await sendMail({ subject: `Property report to check: ${r.name}`, text: `${b.company} ordered a property report for ${r.name} (${reportCode(r.no)}). Please check it in the staff panel, under Property reports.` }).catch((e) => console.error("[report] email failed", (e as Error).message));
+    });
   revalidatePath("/builder", "layout");
   return { saved: true };
 }
