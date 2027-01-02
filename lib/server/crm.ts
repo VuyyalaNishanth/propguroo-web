@@ -4,6 +4,7 @@ import type { Attribution } from "@/lib/attribution";
 import { PROJECTS, getProject } from "@/lib/data";
 import { RESULTS, STAGES, isClosed, leadCode, type Result, type Stage } from "@/lib/crm";
 import { db, decrypt, encrypt, keyedHash, type Queryable } from "./pg";
+import { earn } from "./coins";
 import { builderOf, register, renewCredit } from "./registrations";
 import type { Staff } from "./staff";
 import { FIRST_CALL_MINUTES, isoDay, istDay, istMonth, workingTime } from "./time";
@@ -218,7 +219,7 @@ export async function recordCall(me: Staff, no: number, c: CallInput): Promise<s
   if (next && next < new Date()) return "The next date must be in the future.";
   return (await db()).tx(async (q) => {
     const p: unknown[] = [no];
-    const [old] = await q.query<{ stage: string; deal: number | null }>(`select l.stage, l.deal_lakh::float8 as deal from leads l where l.no = $1 and ${scope(me, p)} for update`, p);
+    const [old] = await q.query<{ stage: string; deal: number | null; project: string | null; phone_hash: string }>(`select l.stage, l.deal_lakh::float8 as deal, l.project, l.phone_hash from leads l where l.no = $1 and ${scope(me, p)} for update`, p);
     if (!old) return "This lead is not yours.";
     if (c.stage === "Booked" && !(c.deal ?? old.deal)) return "Enter the booking price.";
     await q.query(
@@ -232,6 +233,7 @@ export async function recordCall(me: Staff, no: number, c: CallInput): Promise<s
       no, me.id, JSON.stringify({ result: c.result, from: old.stage, to: c.stage, note: c.note || undefined, lostReason: c.stage === "Lost" ? c.lostReason : undefined, next: next?.toISOString() }),
     ]);
     if (c.stage === "Visited") await renewCredit(q, no);
+    if (c.stage === "Visit booked" && old.project) await earn(q, "visit", old.project, old.phone_hash);
     return null;
   });
 }

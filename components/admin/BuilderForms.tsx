@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { closeCompanyAction, companyAction, rulingAction, shareAction, type FormState } from "@/app/admin/actions";
+import { keep } from "./keep";
 import { card, input, outline, primary } from "./ui";
 
 const Result = ({ s, done }: { s: FormState; done: string }) => (s.error ? <p role="alert" className="text-sm text-terracotta-dark">{s.error}</p> : s.saved ? <p role="status" className="text-sm text-[#46593b]">{done}</p> : null);
@@ -35,7 +36,7 @@ export function CompanyForm({ company, projects, today }: { company?: CompanyVal
   const [own, setOwn] = useState(company?.projects ?? []);
   const field = (k: keyof typeof v, label: string, extra: object = {}) => <label className="block text-sm font-medium">{label}<input name={k} required value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className={`${input} mt-1`} {...extra} /></label>;
   return (
-    <form action={act} className="space-y-4">
+    <form action={act} onSubmit={keep(act)} className="space-y-4">
       <input type="hidden" name="id" value={company?.id ?? ""} />
       <div className="grid gap-4 sm:grid-cols-2">
         {field("name", "Company name", { maxLength: 120 })}
@@ -78,7 +79,7 @@ export function RulingForm({ no }: { no: number }) {
   const [winner, setWinner] = useState("");
   const [reason, setReason] = useState("");
   return (
-    <form action={act} className="mt-4 space-y-3 border-t border-cement-light pt-4">
+    <form action={act} onSubmit={keep(act)} className="mt-4 space-y-3 border-t border-cement-light pt-4">
       <input type="hidden" name="no" value={no} />
       <fieldset className="space-y-2 text-sm">
         <legend className="mb-2 font-medium">Whose record is earlier?</legend>

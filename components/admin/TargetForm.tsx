@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { targetAction } from "@/app/admin/actions";
+import { keep } from "./keep";
 import { card, input, primary } from "./ui";
 
 export default function TargetForm({ month, staff }: { month: string; staff: { id: string; name: string; target_n: number | null; target_v: number | null }[] }) {
@@ -12,7 +13,7 @@ export default function TargetForm({ month, staff }: { month: string; staff: { i
     setF({ staff: id, bookings: p?.target_n?.toString() ?? "", value: p?.target_v?.toString() ?? "" });
   };
   return (
-    <form action={act} className={`${card} mt-7 space-y-4`}>
+    <form action={act} onSubmit={keep(act)} className={`${card} mt-7 space-y-4`}>
       <h2 className="font-serif text-xl">Set a target</h2>
       <input type="hidden" name="month" value={month} />
       <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-end">

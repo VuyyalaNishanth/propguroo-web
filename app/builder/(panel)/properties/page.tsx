@@ -4,6 +4,7 @@ import { PropertyImage } from "@/components/ui/primitives";
 import { Title, card, outline } from "@/components/admin/ui";
 import { unitsLeft } from "@/lib/data";
 import { requireBuilder } from "@/lib/server/builders";
+import { propertyCost } from "@/lib/server/coins";
 import { read } from "@/lib/server/db";
 import { myListings, type Mine } from "@/lib/server/listings";
 
@@ -21,7 +22,7 @@ function badges(m: Mine): [string, string][] {
 
 export default async function Properties() {
   const b = await requireBuilder();
-  const [list, views] = await Promise.all([myListings(b), read((d) => ({ ...d.views }))]);
+  const [list, views, price] = await Promise.all([myListings(b), read((d) => ({ ...d.views })), propertyCost(b)]);
   return (
     <>
       <Title sub="Units left changes on the website at once. Everything else is checked by PropGuroo first.">Properties</Title>
@@ -34,7 +35,7 @@ export default async function Properties() {
                 <div className="min-w-0 flex-1 basis-48">
                   <h2 className="font-serif text-xl [overflow-wrap:anywhere]">{m.name}</h2>
                   <p className="mt-1 flex flex-wrap gap-2">{badges(m).map(([t, tone]) => <span key={t} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{t}</span>)}</p>
-                  {m.live && <p className="mt-2 text-sm text-charcoal/70">{unitsLeft(m.live)} units left, {views[m.slug] ?? 0} {views[m.slug] === 1 ? "view" : "views"}, {m.enquiries} {m.enquiries === 1 ? "enquiry" : "enquiries"}</p>}
+                  {m.live && <p className="mt-2 text-sm text-charcoal/70">{unitsLeft(m.live)} units left, {views[m.slug] ?? 0} {views[m.slug] === 1 ? "view" : "views"}, {m.likes} {m.likes === 1 ? "like" : "likes"}, {m.enquiries} {m.enquiries === 1 ? "enquiry" : "enquiries"}</p>}
                   {m.down_reason && <p className="mt-2 text-sm [overflow-wrap:anywhere]">PropGuroo took this off the website: {m.down_reason}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -51,7 +52,7 @@ export default async function Properties() {
           ))}
           {!list.length && <li className={`${card} text-sm text-charcoal/70`}>No properties yet. Add your first one here.</li>}
         </ul>
-        <NewProperty />
+        <NewProperty {...price} />
       </div>
     </>
   );

@@ -59,3 +59,5 @@ export function readRange(p: { range?: unknown; from?: unknown; to?: unknown }, 
   return { key, from: isoDay(start), to: isoDay(now), start, end: istDay(1, now) };
 }
 export const fmtDay = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+/** Reads ?page=2; anything else is the first page. */
+export const pageNo = (v: unknown) => (typeof v === "string" && /^[1-9]\d{0,3}$/.test(v) ? Number(v) : 1);

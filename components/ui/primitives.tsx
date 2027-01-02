@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { AnimatePresence, motion, useInView, useReducedMotion, type Variants } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { store, useStore } from "@/lib/store";
+import { toggleLike } from "@/lib/api";
+import { useStore } from "@/lib/store";
 import { IClose, IHeart } from "./Icons";
 
 export { btn } from "./btn";
@@ -155,7 +156,7 @@ export function SaveButton({ slug, className = "", label }: { slug: string; clas
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        store.toggleSaved(slug);
+        toggleLike(slug);
       }}
       className={className}
     >

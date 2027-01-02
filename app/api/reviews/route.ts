@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { newId, read, write } from "@/lib/server/db";
 import { bad, body, currentUser, publicName, str, unauthorized } from "@/lib/server/auth";
 import { getProject } from "@/lib/data";
+import { reviewCoins } from "@/lib/server/coins";
 
 /**
  * Buyer reviews and star ratings for a project. No sample reviews are seeded.
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest) {
     if (existing) Object.assign(existing, { rating, text, name: publicName(me.name), updatedAt: now });
     else db.reviews.push({ id: newId(), project, userId: me.id, name: publicName(me.name), rating, text, createdAt: now });
   });
+  await reviewCoins(me.phone, project, true);
   return NextResponse.json({ ok: true }, { status: 201 });
 }
 
@@ -53,5 +55,6 @@ export async function DELETE(req: NextRequest) {
   await write((db) => {
     db.reviews = db.reviews.filter((r) => !(r.project === project && r.userId === me.id));
   });
+  await reviewCoins(me.phone, project, false);
   return NextResponse.json({ ok: true });
 }

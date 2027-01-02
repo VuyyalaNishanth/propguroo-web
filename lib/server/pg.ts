@@ -213,6 +213,39 @@ create table if not exists listing_versions (
   at timestamptz not null default now()
 );
 create index if not exists listing_versions_slug on listing_versions (slug, at);
+-- builder coins: the balance is the sum of the entries. Amounts that admin never changed are in lib/coins.ts
+create table if not exists coin_rules (
+  kind text primary key,
+  amount int not null check (amount >= 0)
+);
+create table if not exists buyer_likes (
+  buyer text not null,
+  project text not null,
+  at timestamptz not null default now(),
+  primary key (buyer, project)
+);
+create index if not exists buyer_likes_project on buyer_likes (project);
+do $$ begin
+  if to_regclass('coin_entries') is null then
+    create table coin_entries (
+      id bigint generated always as identity primary key,
+      company_id uuid not null references builder_companies(id),
+      kind text not null,
+      amount int not null check (amount <> 0),
+      ref text not null,
+      key text not null unique,
+      project text,
+      note text,
+      staff_id uuid references staff(id),
+      builder_user_id uuid references builder_users(id),
+      at timestamptz not null default now()
+    );
+    create index coin_entries_company on coin_entries (company_id, id);
+    create index coin_entries_ref on coin_entries (ref);
+    -- builders who joined before coins existed get their welcome coins once, here
+    insert into coin_entries (company_id, kind, amount, ref, key) select id, 'signup', 500, 'signup:' || id, 'signup:' || id || '#0' from builder_companies where active;
+  end if;
+end $$;
 `;
 
 async function connect(): Promise<Database> {

@@ -40,6 +40,20 @@ export async function api<T = unknown>(url: string, init?: RequestInit & { json?
   return data as T;
 }
 
+/* ---------- Likes: kept in this browser, and on the server once the buyer has logged in ---------- */
+let likes: Promise<unknown> = Promise.resolve();
+/** One after another, so a quick like and unlike arrive in that order. */
+function sendLikes(projects: string[], on: boolean) {
+  if (!projects.length || !store.get().user) return;
+  likes = likes.then(() => api("/api/likes", { method: "POST", json: { projects: projects.slice(-100), on }, keepalive: true })).catch(() => undefined);
+}
+/** Right after login: what the buyer saved before. */
+export const sendSavedLikes = () => sendLikes(store.get().saved, true);
+export function toggleLike(slug: string) {
+  store.toggleSaved(slug);
+  sendLikes([slug], store.get().saved.includes(slug));
+}
+
 /** Small fetch hook: data, error, loading, reload. */
 export function useApi<T>(url: string | null) {
   const [data, setData] = useState<T | null>(null);

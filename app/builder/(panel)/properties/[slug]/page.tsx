@@ -5,6 +5,7 @@ import { Title, card, outline } from "@/components/admin/ui";
 import { LOCALITIES } from "@/lib/data";
 import { describe } from "@/lib/listing";
 import { requireBuilder } from "@/lib/server/builders";
+import { propertyCost } from "@/lib/server/coins";
 import { openListing } from "@/lib/server/listings";
 import { fmt, isoDay } from "@/lib/server/time";
 
@@ -26,7 +27,7 @@ export default async function EditProperty({ params }: { params: Promise<{ slug:
   return (
     <>
       {back}
-      <PropertyEditor key={e.slug} start={e} areas={LOCALITIES.map((l) => l.name)} today={isoDay(new Date())} />
+      <PropertyEditor key={e.slug} price={e.isLive ? { cost: 0, balance: 0 } : await propertyCost(b, e.slug)} start={e} areas={LOCALITIES.map((l) => l.name)} today={isoDay(new Date())} />
     </>
   );
 }

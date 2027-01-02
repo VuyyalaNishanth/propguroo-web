@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { PROJECTS } from "@/lib/data";
 import { makeCode, useCode } from "./codes";
+import { welcome } from "./coins";
 import { db } from "./pg";
 import type { Staff } from "./staff";
 
@@ -130,6 +131,7 @@ export async function saveCompany(me: Staff, c: CompanyInput): Promise<string | 
         : await q.query<{ id: string }>("insert into builder_companies (name, agreement_date, dispute_hours, credit_days, silence_accepts) values ($1,$2::date,$3,$4,$5) returning id", terms);
       if (!row) return "This company is closed.";
       if (!c.id) await q.query("insert into builder_users (company_id, name, email, role) values ($1,$2,$3,'owner')", [row.id, c.ownerName, c.ownerEmail]);
+      if (!c.id) await welcome(q, row.id);
       // Only what the form showed. Drafts and properties that were taken down stay with their builder.
       await q.query("delete from property_builders where company_id = $1 and project in (select jsonb_array_elements_text($2::jsonb))", [row.id, JSON.stringify(PROJECTS.map((p) => p.slug))]);
       for (const p of projects) {

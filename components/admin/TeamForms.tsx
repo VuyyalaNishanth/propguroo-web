@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { addStaffAction, closeStaffAction } from "@/app/admin/actions";
 import { card, input, outline, primary } from "./ui";
 
 export default function TeamForms({ areas }: { areas: string[] }) {
   const [s, act, busy] = useActionState<{ error?: string; saved?: boolean }, FormData>(addStaffAction, {});
   const [role, setRole] = useState("bdm");
+  // the form empties itself after saving, so the role goes back with it
+  useEffect(() => setRole("bdm"), [s]);
   return (
     <form action={act} className={`${card} space-y-4`}>
       <h2 className="font-serif text-xl">Add or update a person</h2>

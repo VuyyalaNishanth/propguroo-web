@@ -9,7 +9,7 @@ import { Logo } from "@/components/brand/Logo";
 import { Field, btn, inputCls } from "@/components/ui/primitives";
 import { IChevronLeft } from "@/components/ui/Icons";
 import { store } from "@/lib/store";
-import { startSession } from "@/lib/api";
+import { sendSavedLikes, startSession } from "@/lib/api";
 
 type Step = "phone" | "otp" | "profile";
 
@@ -48,6 +48,7 @@ export default function LoginFlow() {
     if (existing?.phone === digits) {
       store.login({ ...existing });
       await startSession(existing.name, existing.phone);
+      sendSavedLikes();
       router.push(next ?? (existing.onboarded ? "/home" : "/welcome-tour"));
     } else setStep("profile");
   };
@@ -58,6 +59,7 @@ export default function LoginFlow() {
     if (!consent) return setError("Please accept the terms and privacy policy to continue.");
     store.login({ name: name.trim(), phone: digits, whatsapp });
     await startSession(name.trim(), digits);
+    sendSavedLikes();
     router.push(next ?? "/welcome-tour");
   };
 

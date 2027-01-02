@@ -9,7 +9,7 @@ import { card, input, outline, primary } from "@/components/admin/ui";
 import { formatPrice } from "@/lib/data";
 import { AMENITIES, DOCS, FACINGS, KINDS, MAX_DOC_MB, MAX_UNITS, STATUSES, STEPS, describe, emptyUnit, num, photoSrc, problems, stepOf, type Draft, type DraftUnit } from "@/lib/listing";
 import { LINKS, MAX_PHOTOS, MAX_PHOTO_MB, embedUrl, type LinkKind } from "@/lib/media";
-import { Discard } from "./PropertyForms";
+import { Cost, Discard } from "./PropertyForms";
 
 interface Start {
   slug: string;
@@ -88,7 +88,7 @@ function useAutosave(slug: string, first: Draft, firstRev: number) {
   return { draft, change, flush, status, error, rev };
 }
 
-export default function PropertyEditor({ start, areas, today }: { start: Start; areas: string[]; today: string }) {
+export default function PropertyEditor({ start, areas, today, price }: { start: Start; areas: string[]; today: string; price: { cost: number; balance: number } }) {
   const router = useRouter();
   const { draft: d, change, flush, status, error, rev } = useAutosave(start.slug, start.draft, start.rev);
   const [step, setStep] = useState(0);
@@ -194,6 +194,7 @@ export default function PropertyEditor({ start, areas, today }: { start: Start; 
         <section className={`${card} space-y-4`}>
           <h2 className="font-serif text-xl">Send to PropGuroo</h2>
           <p className="text-sm">We check the RERA number, prices, documents and photos. The property is locked until we answer.</p>
+          <Cost {...price} />
           {tried && Object.keys(bad).length > 0 && (
             <div role="alert">
               <p className="text-sm font-semibold text-terracotta-dark">Please complete these first:</p>

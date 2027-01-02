@@ -12,6 +12,8 @@ import { mailReady, sendWith, serverMail, toMail } from "@/lib/server/leadMail";
 import { cleanEmail, issueCode, requireStaff, signIn, signOut } from "@/lib/server/staff";
 import { readTable } from "@/lib/server/sheet";
 import { closeCompany, saveCompany } from "@/lib/server/builders";
+import { correct, saveAmounts } from "@/lib/server/coins";
+import { RULES } from "@/lib/coins";
 import { sendCode } from "@/lib/server/codes";
 import { tooMany } from "@/lib/server/limit";
 import { enquiryMail, mailBuilder, ruleDispute, shareLead } from "@/lib/server/registrations";
@@ -262,6 +264,29 @@ export async function rulingAction(_: FormState, f: FormData): Promise<FormState
   const r = await ruleDispute(me, no, winner, reason);
   if ("error" in r) return r;
   after(() => mailBuilder(r.company, `Decision on enquiry PG-${no}`, `${winner === "builder" ? "We agree this was already your buyer. The enquiry is closed." : "PropGuroo's record is earlier, so the enquiry stands and the number is open."}\nReason: ${reason}`));
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+/* ---------- Builder coins ---------- */
+
+const whole = (f: FormData, k: string) => (/^\d{1,7}$/.test(text(f, k, 8)) ? Number(text(f, k, 8)) : NaN);
+
+export async function coinAmountsAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const error = await saveAmounts(me, Object.fromEntries(Object.keys(RULES).map((k) => [k, whole(f, k)])));
+  if (error) return { error };
+  revalidatePath("/admin", "layout");
+  return { saved: true };
+}
+
+export async function coinCorrectionAction(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireStaff("admin");
+  const way = f.get("do");
+  if (way !== "add" && way !== "take") return { error: "Choose add or take away." };
+  const n = whole(f, "amount");
+  const error = await correct(me, { id: text(f, "id", 36), company: text(f, "company", 36), amount: way === "take" ? -n : n, reason: text(f, "reason", 200) });
+  if (error) return { error };
   revalidatePath("/admin", "layout");
   return { saved: true };
 }

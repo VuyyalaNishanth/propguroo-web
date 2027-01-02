@@ -4,15 +4,21 @@ import { useActionState, useState } from "react";
 import type { FormState } from "@/app/admin/actions";
 import { createAction, discardAction, unitsLeftAction } from "@/app/builder/actions";
 import { card, input, outline, primary } from "@/components/admin/ui";
+import { coins } from "@/lib/coins";
 
 const Problem = ({ children }: { children?: string }) => (children ? <p role="alert" className="text-sm text-terracotta-dark">{children}</p> : null);
 
-export function NewProperty() {
+/** What sending a new property costs, before the builder pays. */
+export const Cost = ({ cost, balance }: { cost: number; balance: number }) =>
+  cost ? <p className={`text-sm ${balance < cost ? "text-terracotta-dark" : ""}`}>Sending it for review costs {coins(cost)}. Your company has {coins(balance)}.{balance < cost ? " Please ask PropGuroo for more coins." : " Corrections after that are free."}</p> : null;
+
+export function NewProperty(price: { cost: number; balance: number }) {
   const [s, act, busy] = useActionState<FormState, FormData>(createAction, {});
   return (
     <form action={act} className={`${card} space-y-4`}>
       <h2 className="font-serif text-xl">Add a property</h2>
       <p className="text-sm text-charcoal/70">Keep the RERA number, prices, photos and RERA certificate ready. You can stop and continue later.</p>
+      <Cost {...price} />
       <label className="block text-sm font-medium">Project name<input name="name" required minLength={3} maxLength={80} className={`${input} mt-1`} /></label>
       <Problem>{s.error}</Problem>
       <button disabled={busy} className={primary}>{busy ? "Opening…" : "Start"}</button>

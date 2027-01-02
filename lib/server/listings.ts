@@ -12,6 +12,7 @@ import { getProject, liveListings, rememberListings, sample, showListings, type 
 import { CHECKS, MAX_DOC_MB, cleanDraft, describe, emptyDraft, fromProject, photoSrc, problems, sameMedia, slugify, toProject, type Draft, type State } from "@/lib/listing";
 import { LINKS, embedUrl, type LinkKind, type PropertyMedia } from "@/lib/media";
 import type { Builder } from "./builders";
+import { payForProperty } from "./coins";
 import { preparePhoto, storePhoto } from "./media";
 import { DATA_DIR, db, type Queryable } from "./pg";
 import { fileType } from "./registrations";
@@ -106,17 +107,19 @@ export interface Mine {
   state: State;
   cover: string | null;
   enquiries: number;
+  likes: number;
   notes: number;
 }
 export async function myListings(b: Builder): Promise<Mine[]> {
-  const rows = await (await db()).query<{ slug: string; enquiries: number } & Omit<Row, "slug">>(
+  const rows = await (await db()).query<{ slug: string; enquiries: number; likes: number } & Omit<Row, "slug">>(
     `select p.project as slug, l.live, l.approved, l.down_reason, l.draft, coalesce(l.state, 'none') as state, coalesce(l.notes, '{}') as notes,
-       (select count(*) from registrations r join leads x on x.no = r.lead_no where r.company_id = p.company_id and x.project = p.project)::int as enquiries
+       (select count(*) from registrations r join leads x on x.no = r.lead_no where r.company_id = p.company_id and x.project = p.project)::int as enquiries,
+       (select count(*) from buyer_likes b where b.project = p.project)::int as likes
      from property_builders p left join listings l on l.slug = p.project where p.company_id = $1 order by p.project`, [b.company_id]);
   return rows.map((r) => {
     const live = getProject(r.slug) ?? null;
     const p = live ?? current(r);
-    return { slug: r.slug, name: p?.name ?? r.draft?.name ?? r.slug, live, down_reason: r.down_reason, state: r.state, cover: live?.image ?? (r.draft?.photos[0] ? photoSrc(r.draft.photos[0]) : p?.image ?? null), enquiries: r.enquiries, notes: Object.keys(r.notes).length };
+    return { slug: r.slug, name: p?.name ?? r.draft?.name ?? r.slug, live, down_reason: r.down_reason, state: r.state, cover: live?.image ?? (r.draft?.photos[0] ? photoSrc(r.draft.photos[0]) : p?.image ?? null), enquiries: r.enquiries, likes: r.likes, notes: Object.keys(r.notes).length };
   });
 }
 
@@ -202,6 +205,9 @@ export async function submitListing(b: Builder, slug: string, rev: number): Prom
     if (!r.draft) return { error: "Nothing was changed." };
     const bad = problems(r.draft);
     if (Object.keys(bad).length) return { error: "Some fields still need your attention.", problems: bad };
+    // Only a property that buyers have never seen costs coins, and only the first time it is sent.
+    const unpaid = current(r) ? null : await payForProperty(q, b, slug);
+    if (unpaid) return { error: unpaid };
     await q.query("update listings set state = 'review', notes = '{}', checks = '{}', rev = rev + 1, submitted_at = now(), submitted_by = $2, updated_at = now() where slug = $1", [slug, b.id]);
     await version(q, { builder: b }, slug, "sent for review", r.draft);
     await log(q, { builder: b }, "listing sent for review", slug);
