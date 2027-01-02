@@ -7,6 +7,6 @@ export const SOURCES = ["Walk-in", "Event", "Referral", "Phone call", "Excel"] a
 export const isClosed = (stage: string) => stage === "Booked" || stage === "Lost";
 export const leadCode = (no: number) => `PG-${no}`;
 export const KIND: Record<string, string> = {
-  "site-visit": "Site visit", expert: "Talk to an advisor", callback: "Call back", whatsapp: "WhatsApp", service: "Service", "commercial-notify": "Commercial, notify me",
-  "city-notify": "New city, notify me", resale: "Resale", contact: "Contact", help: "Help desk", "group-buy": "Group Buy waitlist", upload: "Added by staff",
+  "group-buy": "Group Buy waitlist", "site-visit": "Site visit", expert: "Talk to an advisor", callback: "Call back", whatsapp: "WhatsApp", service: "Service", "commercial-notify": "Commercial, notify me",
+  "city-notify": "New city, notify me", resale: "Resale", contact: "Contact", help: "Help desk", upload: "Added by staff",
 };
