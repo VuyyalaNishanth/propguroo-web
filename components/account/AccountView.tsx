@@ -85,7 +85,7 @@ export default function AccountView() {
             <Eyebrow>My account</Eyebrow>
             <h1 className="font-serif text-[36px] leading-tight md:text-[44px]">Hello, {user.name.split(" ")[0]}</h1>
             <p className="mt-1 text-charcoal/70">
-              +91 {user.phone.slice(0, 5)} {user.phone.slice(5)} · WhatsApp updates {user.whatsapp ? "on" : "off"}
+              {user.email} · +91 {user.phone.slice(0, 5)} {user.phone.slice(5)} · WhatsApp updates {user.whatsapp ? "on" : "off"}
             </p>
           </div>
           <button

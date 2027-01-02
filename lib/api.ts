@@ -2,41 +2,32 @@
 
 /**
  * Client helpers for the pilot API (app/api/*).
- * The demo login keeps the user in localStorage; the server keeps a matching session cookie.
- * If the cookie is missing (older login, cleared cookies), we re-create it once from the local user.
+ * The server's session cookie decides who is logged in; localStorage only holds a copy for display.
+ * When the server says the session is gone, that copy is dropped and the page offers the login again.
  */
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { store } from "./store";
 
-export async function startSession(name: string, phone: string) {
-  await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone }) }).catch(() => undefined);
-}
 export async function endSession() {
   await fetch("/api/session", { method: "DELETE" }).catch(() => undefined);
 }
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(message: string, public status: number, public data: Record<string, unknown> = {}) {
     super(message);
   }
 }
 
 export async function api<T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
-  const go = () =>
-    fetch(url, {
-      ...init,
-      headers: init?.json !== undefined ? { "Content-Type": "application/json", ...init?.headers } : init?.headers,
-      body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
-    });
-  let res = await go();
-  const u = store.get().user;
-  if (res.status === 401 && u) {
-    await startSession(u.name, u.phone);
-    res = await go();
-  }
+  const res = await fetch(url, {
+    ...init,
+    headers: init?.json !== undefined ? { "Content-Type": "application/json", ...init?.headers } : init?.headers,
+    body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
+  });
+  if (res.status === 401) store.logout();
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError((data as { error?: string }).error ?? "Something went wrong. Please try again.", res.status);
+  if (!res.ok) throw new ApiError((data as { error?: string }).error ?? "Something went wrong. Please try again.", res.status, data);
   return data as T;
 }
 

@@ -8,59 +8,105 @@ import { useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Field, btn, inputCls } from "@/components/ui/primitives";
 import { IChevronLeft } from "@/components/ui/Icons";
-import { store } from "@/lib/store";
-import { sendSavedLikes, startSession } from "@/lib/api";
+import { store, type User } from "@/lib/store";
+import { ApiError, api, sendSavedLikes } from "@/lib/api";
 
-type Step = "phone" | "otp" | "profile";
+type Step = "contact" | "otp" | "profile";
+type Me = Pick<User, "name" | "email" | "phone" | "whatsapp">;
+
+/** Only pages of this site: a login link must not be able to send the buyer elsewhere. */
+const ownPage = (p: string | null) => (p && /^\/(?![/\\])/.test(p) ? p : null);
 
 /**
- * 2. Login and register. Phone OTP first, Google second.
- * DEMO: the SMS OTP provider (MSG91 or similar) is not connected, so any 6 digits are accepted
- * and the session lives in this browser only.
+ * 2. Login and register. The code goes to the buyer's email, and the mobile number is linked to that account.
+ * SMS codes need DLT registration, so the mobile number is not checked yet (see lib/server/buyers.ts).
  */
 export default function LoginFlow() {
   const router = useRouter();
-  const next = useSearchParams().get("next");
-  const [step, setStep] = useState<Step>("phone");
+  const next = ownPage(useSearchParams().get("next"));
+  const [step, setStep] = useState<Step>("contact");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState(true);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const digits = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+  const address = email.trim().toLowerCase();
+
+  const go = (to: Step) => {
+    setError("");
+    setNote("");
+    setStep(to);
+  };
+  /** Runs one request at a time and shows its error. */
+  const run = async (fn: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNote("");
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "We couldn't reach PropGuroo. Please check your internet and try again.");
+    }
+    setBusy(false);
+  };
+
+  const requestCode = () =>
+    run(async () => {
+      let already = "";
+      try {
+        await api("/api/session/code", { method: "POST", json: { email: address } });
+      } catch (e) {
+        if (!(e instanceof ApiError && e.data.sent)) throw e;
+        already = e.message;
+      }
+      setNote(already || (step === "otp" ? "We sent a new code." : ""));
+      if (!already) setOtp(["", "", "", "", "", ""]);
+      setStep("otp");
+      setTimeout(() => boxes.current[0]?.focus(), 350);
+    });
 
   const sendOtp = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return setError("Please enter a valid email address.");
     if (!/^[6-9]\d{9}$/.test(digits)) return setError("Please enter a valid 10-digit mobile number.");
-    setError("");
-    setStep("otp");
-    setTimeout(() => boxes.current[0]?.focus(), 350);
+    requestCode();
   };
 
-  const verify = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const enter = (me: Me, isNew: boolean) => {
+    store.login({ name: me.name, email: me.email, phone: me.phone, whatsapp: me.whatsapp, onboarded: !isNew });
+    sendSavedLikes();
+    router.push(next ?? (isNew ? "/welcome-tour" : "/home"));
+  };
+
+  const verify = (e: React.FormEvent) => {
+    e.preventDefault();
     if (otp.join("").length < 6) return setError("Enter the 6-digit code.");
-    setError("");
-    const existing = store.get().user;
-    if (existing?.phone === digits) {
-      store.login({ ...existing });
-      await startSession(existing.name, existing.phone);
-      sendSavedLikes();
-      router.push(next ?? (existing.onboarded ? "/home" : "/welcome-tour"));
-    } else setStep("profile");
+    run(async () => {
+      const { user } = await api<{ user: Me | null }>("/api/session", { method: "POST", json: { email: address, phone: digits, code: otp.join("") } });
+      if (user) enter(user, false);
+      else go("profile");
+    });
   };
 
-  const finish = async (e: React.FormEvent) => {
+  const finish = (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) return setError("Please enter your name.");
     if (!consent) return setError("Please accept the terms and privacy policy to continue.");
-    store.login({ name: name.trim(), phone: digits, whatsapp });
-    await startSession(name.trim(), digits);
-    sendSavedLikes();
-    router.push(next ?? "/welcome-tour");
+    run(async () => {
+      const { user } = await api<{ user: Me }>("/api/session/signup", { method: "POST", json: { name: name.trim(), phone: digits, whatsapp, consent } }).catch((e) => {
+        // Too long since the code: only a new code helps.
+        if (e instanceof ApiError && e.status === 401) setStep("contact");
+        throw e;
+      });
+      enter(user, true);
+    });
   };
 
   const setDigit = (i: number, v: string) => {
@@ -95,22 +141,22 @@ export default function LoginFlow() {
           <Logo size="sm" />
         </Link>
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
-          <p className="mb-6 rounded-xl bg-sand-soft px-4 py-3 text-xs leading-relaxed text-mud">
-            <strong>Demo login.</strong> SMS OTP isn&apos;t connected yet, so no code is sent; enter any 6 digits. Your session stays in this browser.
-          </p>
           <AnimatePresence mode="wait">
-            {step === "phone" && (
-              <motion.form key="phone" {...slide} onSubmit={sendOtp} noValidate>
+            {step === "contact" && (
+              <motion.form key="contact" {...slide} onSubmit={sendOtp} noValidate>
                 <h1 className="font-serif text-[34px] leading-tight">Log in or sign up</h1>
-                <p className="mb-7 mt-2 text-charcoal/70">We&apos;ll send a one-time code to your mobile.</p>
+                <p className="mb-7 mt-2 text-charcoal/70">We&apos;ll email you a one-time code. Your mobile number is linked to your account so your advisor can call you.</p>
+                <Field label="Email">
+                  <input autoFocus className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
+                </Field>
                 <Field label="Mobile number">
                   <div className="flex">
                     <span className="grid h-12 place-items-center rounded-l-xl border border-r-0 border-cement-light bg-cement-light/60 px-3 text-sm text-charcoal/70">+91</span>
-                    <input autoFocus className={`${inputCls} rounded-l-none`} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel-national" placeholder="10-digit mobile" />
+                    <input className={`${inputCls} rounded-l-none`} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel-national" placeholder="10-digit mobile" />
                   </div>
                 </Field>
                 {error && <p role="alert" className="mb-4 text-sm text-terracotta-dark">{error}</p>}
-                <button type="submit" className={`${btn.primary} w-full rounded-xl`}>Send code</button>
+                <button type="submit" className={`${btn.primary} w-full rounded-xl`} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
                 <div className="my-6 flex items-center gap-3 text-xs text-cement">
                   <span className="h-px flex-1 bg-cement-light" /> or <span className="h-px flex-1 bg-cement-light" />
                 </div>
@@ -123,11 +169,11 @@ export default function LoginFlow() {
 
             {step === "otp" && (
               <motion.form key="otp" {...slide} onSubmit={verify} noValidate>
-                <button type="button" onClick={() => setStep("phone")} className="mb-4 inline-flex items-center gap-1 text-sm text-charcoal/70 hover:text-terracotta">
-                  <IChevronLeft size={16} /> Change number
+                <button type="button" onClick={() => go("contact")} className="mb-4 inline-flex items-center gap-1 text-sm text-charcoal/70 hover:text-terracotta">
+                  <IChevronLeft size={16} /> Change email or number
                 </button>
                 <h1 className="font-serif text-[34px] leading-tight">Enter the code</h1>
-                <p className="mb-7 mt-2 text-charcoal/70">Sent to +91 {digits.slice(0, 5)} {digits.slice(5)}</p>
+                <p className="mb-7 mt-2 text-charcoal/70">Sent to <span className="break-all font-medium text-charcoal">{address}</span>. It works for 5 minutes. Check your spam folder too.</p>
                 <div className="mb-5 flex justify-between gap-2">
                   {otp.map((d, i) => (
                     <motion.input
@@ -148,20 +194,21 @@ export default function LoginFlow() {
                     />
                   ))}
                 </div>
+                {note && <p role="status" className="mb-4 text-sm text-charcoal/75">{note}</p>}
                 {error && <p role="alert" className="mb-4 text-sm text-terracotta-dark">{error}</p>}
-                <button type="submit" className={`${btn.primary} w-full rounded-xl`}>Verify</button>
+                <button type="submit" className={`${btn.primary} w-full rounded-xl`} disabled={busy}>{busy ? "Please wait…" : "Verify"}</button>
+                <button type="button" onClick={requestCode} disabled={busy} className="mt-4 text-sm font-medium text-charcoal/70 underline hover:text-terracotta">
+                  Send a new code
+                </button>
               </motion.form>
             )}
 
             {step === "profile" && (
               <motion.form key="profile" {...slide} onSubmit={finish} noValidate>
                 <h1 className="font-serif text-[34px] leading-tight">Welcome to PropGuroo</h1>
-                <p className="mb-7 mt-2 text-charcoal/70">Just two details, so your advisor knows who to call.</p>
+                <p className="mb-7 mt-2 text-charcoal/70">Just your name, so your advisor knows who to ask for.</p>
                 <Field label="Your name">
                   <input autoFocus className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-                </Field>
-                <Field label="Email (optional)">
-                  <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
                 </Field>
                 <label className="mb-3 flex items-start gap-3 text-sm">
                   <input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="mt-0.5 size-4 accent-terracotta" />
@@ -174,7 +221,7 @@ export default function LoginFlow() {
                   </span>
                 </label>
                 {error && <p role="alert" className="mb-4 text-sm text-terracotta-dark">{error}</p>}
-                <button type="submit" className={`${btn.primary} w-full rounded-xl`}>Continue</button>
+                <button type="submit" className={`${btn.primary} w-full rounded-xl`} disabled={busy}>{busy ? "Please wait…" : "Continue"}</button>
               </motion.form>
             )}
           </AnimatePresence>

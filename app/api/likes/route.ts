@@ -12,6 +12,6 @@ export async function POST(req: NextRequest) {
   if (!Array.isArray(b?.projects) || b.projects.length > 100) return bad("Invalid request");
   // A like can still be removed after the property has left the website.
   const projects = new Set(b.projects.filter((s): s is string => typeof s === "string" && !!(on ? getProject(s) : knownProject(s))));
-  for (const p of projects) await setLike(me.phone, p, on);
+  for (const p of projects) await setLike(me.id, p, on);
   return NextResponse.json({ ok: true });
 }

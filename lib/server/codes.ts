@@ -1,10 +1,10 @@
-/** 6-digit login codes, shared by the staff panel and the builder portal. */
+/** 6-digit login codes, shared by the staff panel, the builder portal and the buyer login. */
 
 import crypto from "node:crypto";
 import { db, keyedHash } from "./pg";
 import { mailReady, sendMail } from "./leadMail";
 
-/** `who` is an email, with a prefix for builders so the two logins never mix. Null = asked too often. */
+/** `who` is an email, with a prefix for builders and buyers so the logins never mix. Null = asked too often. */
 export async function makeCode(who: string): Promise<string | null> {
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   // At most one code every 30 seconds and 8 an hour, decided inside one statement so parallel requests can't slip through.
@@ -36,8 +36,15 @@ export async function useCode(who: string, code: string): Promise<boolean> {
   return !!used;
 }
 
-export async function sendCode(email: string, code: string, login: "staff" | "builder") {
+/** False when the email could not be sent. */
+export async function sendCode(email: string, code: string, login: "staff" | "builder" | "buyer"): Promise<boolean> {
+  let sent = true;
   if (await mailReady())
-    await sendMail({ to: email, subject: "Your PropGuroo login code", text: `Your PropGuroo ${login} login code is ${code}.\nIt works for 5 minutes. Do not share it with anyone.` }).catch((e) => console.error(`[${login}] login email failed`, (e as Error).message));
+    await sendMail({ to: email, subject: "Your PropGuroo login code", text: `Your PropGuroo ${login === "buyer" ? "" : `${login} `}login code is ${code}.\nIt works for 5 minutes. Do not share it with anyone.` }).catch((e) => {
+      sent = false;
+      console.error(`[${login}] login email failed`, (e as Error).message);
+    });
   else if (process.env.NODE_ENV !== "production") console.info(`[${login}] DEVELOPMENT login code: ${code}`);
+  else sent = false;
+  return sent;
 }

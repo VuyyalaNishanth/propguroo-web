@@ -65,7 +65,7 @@ export async function welcome(q: Queryable, company: string) {
   if (amount && !(await sumOf(q, ref))) await write(q, { company, kind: "signup", amount, ref });
 }
 
-/** `buyer` is the one-way hash of the buyer's number, the same one that leads use. Nobody can read a number from it. */
+/** `buyer` is a one-way hash: of the number for a visit (the same one that leads use), of the account for a like or review. */
 export async function earn(q: Queryable, kind: BuyerAction, project: string, buyer: string) {
   const c = await builderOf(q, project);
   const amount = c && (await amounts(q))[kind];
@@ -84,8 +84,11 @@ async function takeBack(q: Queryable, kind: BuyerAction, project: string, buyer:
   if (n > 0) await write(q, { company: paid.company_id, kind, amount: -n, ref, project });
 }
 
-export async function setLike(phone: string, project: string, on: boolean) {
-  const buyer = await keyedHash(phone);
+/** The account, not its number: a buyer's number is unchecked and can change. */
+const accountHash = (user: string) => keyedHash(`account:${user}`);
+
+export async function setLike(user: string, project: string, on: boolean) {
+  const buyer = await accountHash(user);
   await (await db()).tx(async (q) => {
     const [changed] = on
       ? await q.query("insert into buyer_likes (buyer, project) values ($1,$2) on conflict do nothing returning project", [buyer, project])
@@ -95,9 +98,9 @@ export async function setLike(phone: string, project: string, on: boolean) {
 }
 
 /** Never stops the buyer: the review itself is already saved. Posting it again pays if this failed. */
-export async function reviewCoins(phone: string, project: string, on: boolean) {
+export async function reviewCoins(user: string, project: string, on: boolean) {
   try {
-    const buyer = await keyedHash(phone);
+    const buyer = await accountHash(user);
     await (await db()).tx((q) => (on ? earn : takeBack)(q, "review", project, buyer));
   } catch (e) {
     console.error("[coins] a review was not counted", (e as Error).message);

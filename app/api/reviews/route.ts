@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     if (existing) Object.assign(existing, { rating, text, name: publicName(me.name), updatedAt: now });
     else db.reviews.push({ id: newId(), project, userId: me.id, name: publicName(me.name), rating, text, createdAt: now });
   });
-  await reviewCoins(me.phone, project, true);
+  await reviewCoins(me.id, project, true);
   return NextResponse.json({ ok: true }, { status: 201 });
 }
 
@@ -55,6 +55,6 @@ export async function DELETE(req: NextRequest) {
   await write((db) => {
     db.reviews = db.reviews.filter((r) => !(r.project === project && r.userId === me.id));
   });
-  await reviewCoins(me.phone, project, false);
+  await reviewCoins(me.id, project, false);
   return NextResponse.json({ ok: true });
 }

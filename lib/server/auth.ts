@@ -1,24 +1,30 @@
+import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 import { read, type DbUser } from "./db";
 
 /**
- * Pilot session: an httpOnly cookie that points at a server-side session row.
- * DEMO: the login step does not verify the OTP yet, so the phone number is not proven.
- * Production needs a real OTP check (MSG91 or similar) before a session is created.
+ * Buyer session: an httpOnly cookie that points at a server-side session row.
+ * It starts only after a code sent to the buyer's email came back (app/api/session).
  */
 export const SESSION_COOKIE = "pg_session";
 export const VISITOR_COOKIE = "pg_vid";
+export const SESSION_DAYS = 30;
 
-export async function currentUser(req: NextRequest): Promise<DbUser | null> {
+/** Only the hash of a session cookie is stored, so the data file cannot be used to log in. */
+export const sessionKey = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
+export const sessionLive = (s: { createdAt: string }) => Date.parse(s.createdAt) > Date.now() - SESSION_DAYS * 86_400_000;
+
+export async function currentUser(req: NextRequest): Promise<(DbUser & { email: string }) | null> {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return read((db) => {
-    const s = db.sessions[token];
-    return s ? db.users.find((u) => u.id === s.userId) ?? null : null;
+    const s = db.sessions[sessionKey(token)];
+    const u = s && sessionLive(s) ? db.users.find((x) => x.id === s.userId) : undefined;
+    return u?.email ? { ...u, email: u.email } : null;
   });
 }
 
-/** "Bhargav S." — what other buyers see. Phone numbers are never returned by the API. */
+/** "Bhargav S." — what other buyers see. Emails and phone numbers are only ever returned to their owner. */
 export function publicName(name: string) {
   const [first, ...rest] = name.trim().split(/\s+/);
   const last = rest.pop();
